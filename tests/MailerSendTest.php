@@ -168,4 +168,19 @@ class MailerSendTest extends TestCase
 
         $mailer->send();
     }
+
+    public function testAnUnreadableAttachmentOfASignedMailIsAMailerException(): void
+    {
+        $mailer = $this->mailer();
+        $mailer->setSMTP(self::SMTP);
+        $mailer->setDKIM(['private' => self::privateKey(), 'selector' => 'mail']);
+        $mailer->addAttachment(__DIR__ . '/fixtures/no-such-file.pdf');
+
+        // the signer reads the whole body, attachments included: the error it
+        // raises is the package's, as send() promises
+        $this->expectException(\JDZ\Mailer\Exception\Exception::class);
+        $this->expectExceptionMessageMatches('/no-such-file\.pdf/');
+
+        $mailer->send();
+    }
 }

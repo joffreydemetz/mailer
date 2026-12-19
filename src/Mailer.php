@@ -416,11 +416,15 @@ class Mailer
 
     $email = (new EmailBuilder())->build($this);
 
-    if (true === $this->dkim->valid && 'mailchimp' !== $this->type) {
-      $email = $this->signer()->sign($email);
-    }
+    // a bad key is a ConfigException, raised before the try; signing reads the
+    // whole body (attachments included), so it runs inside the try
+    $signer = (true === $this->dkim->valid && 'mailchimp' !== $this->type) ? $this->signer() : null;
 
     try {
+      if (null !== $signer) {
+        $email = $signer->sign($email);
+      }
+
       $sent = $this->createTransport((new DsnBuilder())->build($this))->send($email);
     } catch (TransportExceptionInterface $e) {
       if ('mailchimp' === $this->type) {
