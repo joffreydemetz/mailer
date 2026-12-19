@@ -19,7 +19,7 @@ composer require soundasleep/html2text       # Soundasleep html-to-text converte
 ## Requirements
 
 - PHP >= 8.2
-- symfony/mailer ^7.4 (installed with the package)
+- symfony/mailer ^7.4.27 and symfony/mime ^7.4.27 (installed with the package; the first 7.4 releases free of the December 2026 advisories)
 
 ## Configuration
 
@@ -252,6 +252,7 @@ Nothing changes in a consumer that only uses the facade: every 1.x property, set
 
 ## Changelog
 
+- **2.0.1** (2026-12-19) — symfony/mailer and symfony/mime floors raised to 7.4.27 (bare-LF SMTP smuggling, STARTTLS reply injection, address and display-name advisories); with DKIM on, an unreadable attachment is a `JDZ\Mailer\Exception\Exception`, as `send()` promises, not Symfony's raw exception.
 - **2.0.0** (2026-10-11) — on symfony/mailer: `DsnBuilder` (configs → DSN, `failover()` with `useFallback`, a `dsn` property to bypass the configs), `EmailBuilder` (facade → `Email`, Mandrill `X-MC-*` headers, DKIM through `DkimSigner`); `SmtpException` thrown on a transport failure, a rejected Mandrill recipient is a `MailchimpException`; the senders, PHPMailer, the Mailchimp API client and the hand-rolled MIME are gone. See *Upgrading to 2.0*.
 
 ## Testing
