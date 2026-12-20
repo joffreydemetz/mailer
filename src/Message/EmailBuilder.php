@@ -23,6 +23,11 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
  */
 class EmailBuilder
 {
+  /**
+   * The Email of a mailer that passed check().
+   *
+   * @throws ConfigException  An invalid address or timestamp.
+   */
   public function build(Mailer $mailer): Email
   {
     $email = new Email();

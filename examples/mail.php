@@ -12,39 +12,33 @@ try {
     $mail->setProperties([
         'localMode' => true,
         'useFallback' => false,
-        'noReply' => false,
-        'domain' => '',
+        'domain' => $_ENV['MAIL_DOMAIN'] ?? 'localhost',
         'timestamp' => (new \DateTime())->format(\DATE_RFC3339),
-        'language' => '',
-        'charset' => '',
+        'charset' => 'utf-8',
     ]);
 
     $mail->content->setProperties([
         'isHtml' => true,
         'maxMailContentWidth' => 600,
-        'style' => '',
         'template' => \file_get_contents(__DIR__ . '/template.html'),
         'content' => \file_get_contents(__DIR__ . '/mail.html'),
         'altBodyFormatter' => new \JDZ\Mailer\AltBody\BasicAltBody(),
     ]);
 
     $mail->setSMTP([
-        'debug' => 0,
-        'port' => 587,
-        'auth' => true,
-        'host' => '',
-        'user' => '',
-        'pass' => '',
-        'secure' => 'tls',
+        'port' => (int)($_ENV['SMTP_PORT'] ?? 587),
+        'auth' => filter_var($_ENV['SMTP_AUTH'] ?? true, FILTER_VALIDATE_BOOLEAN),
+        'host' => $_ENV['SMTP_HOST'] ?? '',
+        'user' => $_ENV['SMTP_USER'] ?? '',
+        'pass' => $_ENV['SMTP_PASS'] ?? '',
+        'secure' => $_ENV['SMTP_SECURE'] ?? 'tls',
     ]);
 
-    $mail->setDKIM([
-        'domain' => '',
-        'identity' => '',
-        'private' => '',
-        'selector' => '',
-        'passphrase' => '',
-    ]);
+    // $mail->setDKIM([
+    //     'selector' => 'mail',
+    //     'private' => 'file:///path/to/dkim-private.pem',
+    //     'passphrase' => '',
+    // ]);
 
     $mail->setFrom('johndoe@test.com', 'John Doe');
 
@@ -78,12 +72,10 @@ try {
         'useFallback' => false,
         'domain' => '',
         'timestamp' => (new \DateTime())->format(\DATE_RFC3339),
-        'language' => 'fr',
         'charset' => 'utf-8',
         'content' => [
             'isHtml' => true,
             'maxMailContentWidth' => 600,
-            'style' => '',
             'template' => '',
             'content' => '',
             //'Body' => '',
@@ -131,4 +123,3 @@ try {
     echo 'Mailer error. ';
     echo $e->getMessage();
 }
-exit();

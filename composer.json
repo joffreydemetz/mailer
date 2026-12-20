@@ -1,12 +1,15 @@
 {
     "name": "jdz/mailer",
     "type": "library",
-    "description": "JDZ mailer",
+    "description": "A mail facade over symfony/mailer: SMTP, sendmail, PHP mail(), Mailchimp Transactional, DKIM and failover",
     "keywords": [
         "JDZ",
-        "utilities",
         "mailer",
-        "services"
+        "email",
+        "smtp",
+        "dkim",
+        "mailchimp",
+        "symfony"
     ],
     "homepage": "https://jdz.joffreydemetz.com/mailer",
     "license": "MIT",
@@ -27,13 +30,16 @@
         "phpunit/phpunit": "^11.0",
         "symfony/dotenv": "^7.4",
         "ph-7/html-to-text": "^2.0",
-        "soundasleep/html2text": "^2.0",
+        "soundasleep/html2text": "^2.1",
         "symfony/mailchimp-mailer": "^7.4"
     },
     "suggest": {
         "symfony/mailchimp-mailer": "To send through Mailchimp Transactional (Mandrill), type mailchimp.",
         "ph-7/html-to-text": "To convert the html mail body to plain text with Pierre-Henry de Soria's Html2Text converter.",
-        "soundasleep/html2text": "To convert the html mail body to plain text with Sound Asleep Html2Text converter (2.x, for its char_set option)."
+        "soundasleep/html2text": "To convert the html mail body to plain text with Sound Asleep Html2Text converter (2.1 or later, for its char_set option)."
+    },
+    "conflict": {
+        "soundasleep/html2text": "<2.1"
     },
     "autoload": {
         "psr-4": {

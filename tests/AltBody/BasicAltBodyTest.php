@@ -58,6 +58,27 @@ class BasicAltBodyTest extends TestCase
         $this->assertEquals('Hello', $result);
     }
 
+    /** 2.1.0: on every PHP version (8.6 trim() does it, 8.2–8.5 did not) */
+    public function testTrimsAFormFeed(): void
+    {
+        $this->assertSame('Hello', $this->converter->convert("\f<p>Hello</p>\f"));
+    }
+
+    /** 2.1.0: a failed head/style/script strip keeps the text (it gave '' and a deprecation) */
+    public function testABacktrackLimitKeepsTheText(): void
+    {
+        $limit = ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', '10');
+
+        try {
+            $result = $this->converter->convert('<style>' . str_repeat('a', 200) . '</style><p>Hello</p>');
+        } finally {
+            ini_set('pcre.backtrack_limit', (string)$limit);
+        }
+
+        $this->assertStringContainsString('Hello', $result);
+    }
+
     public function testEmptyStringReturnsEmpty(): void
     {
         $this->assertEquals('', $this->converter->convert(''));

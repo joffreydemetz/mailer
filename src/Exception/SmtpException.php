@@ -9,4 +9,7 @@ namespace JDZ\Mailer\Exception;
 
 use JDZ\Mailer\Exception\Exception;
 
+/**
+ * An SMTP, sendmail or native transport failure; Symfony's exception is getPrevious().
+ */
 class SmtpException extends Exception {}

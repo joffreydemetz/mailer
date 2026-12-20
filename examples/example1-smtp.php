@@ -26,21 +26,18 @@ try {
         'useFallback' => false,
         'domain' => 'localhost',
         'timestamp' => (new \DateTime())->format(\DATE_RFC3339),
-        'language' => 'fr',
         'charset' => 'utf-8',
     ]);
 
     $mail->content->setProperties([
         'isHtml' => true,
         'maxMailContentWidth' => 600,
-        'style' => '',
         'template' => \file_get_contents(__DIR__ . '/template.html'),
         'content' => \file_get_contents(__DIR__ . '/mail.html'),
         'altBodyFormatter' => new \JDZ\Mailer\AltBody\BasicAltBody(),
     ]);
 
     $mail->setSMTP([
-        'debug' => 0,
         'port' => (int)($_ENV['SMTP_PORT'] ?? 587),
         'secure' => $_ENV['SMTP_SECURE'] ?? 'tls',
         'auth' => filter_var($_ENV['SMTP_AUTH'] ?? true, FILTER_VALIDATE_BOOLEAN),

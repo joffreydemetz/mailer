@@ -27,6 +27,10 @@ class DsnBuilder
 {
   public const QMAIL_COMMAND = '/var/qmail/bin/sendmail -t';
 
+  /**
+   * The DSN of a mailer that passed check(): its own dsn when set, else its type's,
+   * in a failover() with the valid fallbacks when useFallback is on.
+   */
   public function build(Mailer $mailer): string
   {
     if ('' !== $mailer->dsn) {

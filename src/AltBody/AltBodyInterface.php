@@ -7,7 +7,11 @@
 
 namespace JDZ\Mailer\AltBody;
 
+/**
+ * Turns the html body into the text alternative.
+ */
 interface AltBodyInterface
 {
+  /** The plain text of an html body. */
   public function convert(string $html): string;
 }

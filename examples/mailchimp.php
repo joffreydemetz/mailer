@@ -27,14 +27,12 @@ try {
         'useFallback' => false,
         'domain' => 'localhost',
         'timestamp' => (new \DateTime())->format(\DATE_RFC3339),
-        'language' => 'fr',
         'charset' => 'utf-8',
     ]);
 
     $mail->setContent([
         'isHtml' => true,
         'maxMailContentWidth' => 0,
-        'style' => '',
         'template' => '<html><body>{{BODY}}</body></html>',
         'content' => \file_get_contents(__DIR__ . '/mail.html'),
         'altBodyFormatter' => new \JDZ\Mailer\AltBody\BasicAltBody(),
@@ -47,7 +45,6 @@ try {
         'auto_text' => true,
         'auto_html' => false,
         'preserve_recipients' => true,
-        'tags' => [],
     ]);
 
     $mail->addRecipient($_ENV['MAIL_TO_EMAIL'] ?? '', $_ENV['MAIL_TO_NAME'] ?? '');

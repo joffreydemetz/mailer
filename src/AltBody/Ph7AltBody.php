@@ -11,11 +11,11 @@ use JDZ\Mailer\AltBody\AltBodyInterface;
 use PH7\HtmlToText\Convert;
 
 /**
- * Alt Body formatter 
- * PH7 proxy
+ * The text alternative by ph-7/html-to-text (require it).
  */
 class Ph7AltBody implements AltBodyInterface
 {
+  /** The plain text of an html body. */
   public function convert(string $html): string
   {
     $html2Text = new Convert($html);

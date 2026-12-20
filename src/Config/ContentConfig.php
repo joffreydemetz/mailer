@@ -17,7 +17,7 @@ use JDZ\Mailer\AltBody\AltBodyInterface;
  * templateOnly: if true, the content will be ignored and only the template will be used
  * isHtml: if true, the content will be treated as HTML
  * maxMailContentWidth: max width of the mail content in px
- * style: style to be added to the content
+ * style: not used (deprecated)
  * template: template to be used for the content
  * content: content to be used for the mail
  * Body: body of the mail
@@ -30,6 +30,7 @@ class ContentConfig extends Config
   public bool $isHtml = false;
   public bool $templateOnly = false; // if true, the content will be ignored and only the template will be used
   public int $maxMailContentWidth = 0;
+  /** @deprecated since 2.1.0, removed in 3.0.0: not used */
   public string $style = '';
   public string $template = '{{BODY}}';
   public string $content = '';
@@ -41,6 +42,11 @@ class ContentConfig extends Config
 
   public AltBodyInterface $altBodyFormatter;
 
+  /**
+   * Check the content and build Body and AltBody.
+   *
+   * @throws ConfigException  No content, or a template without {{BODY}}.
+   */
   public function check(): void
   {
     if (false === $this->templateOnly) {
@@ -66,6 +72,7 @@ class ContentConfig extends Config
     $this->valid = true;
   }
 
+  /** The template, in a centred block of maxMailContentWidth px when it is set. */
   protected function formatTemplate(): string
   {
     if ($this->maxMailContentWidth > 0) {
@@ -74,6 +81,7 @@ class ContentConfig extends Config
     return $this->template;
   }
 
+  /** The text alternative of an html content, by the altBodyFormatter. */
   protected function formatAltBody(string $html): string
   {
     if ('' === $html) {

@@ -37,6 +37,15 @@ class AddressTest extends TestCase
         $this->assertEquals('JohnDoe', $address->name);
     }
 
+    /** 2.1.0: the form feed is trimmed on every PHP version (8.6 trim() does it, 8.2–8.5 did not) */
+    public function testTrimsAFormFeed(): void
+    {
+        $address = new Address("john@example.com\f", "\fJohn");
+
+        $this->assertSame('john@example.com', $address->email);
+        $this->assertSame('John', $address->name);
+    }
+
     public function testTrimsWhitespace(): void
     {
         $address = new Address('  john@example.com  ', '  John  ');

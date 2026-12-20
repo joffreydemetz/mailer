@@ -159,6 +159,45 @@ class MailerTest extends TestCase
         $mailer->set('nonexistent', 'value');
     }
 
+    /** 2.1.0: an empty value is "none" (false used to be a TypeError, as in examples/mail.php) */
+    public function testAnEmptyAddressValueSetsNothing(): void
+    {
+        $mailer = new Mailer();
+        $mailer->setProperties(['noReply' => false, 'from' => null, 'cc' => [], 'recipient' => '']);
+
+        $this->assertNull($mailer->from);
+        $this->assertSame([], $mailer->ccs);
+        $this->assertSame([], $mailer->recipients);
+
+        $mailer->addReplyTo('reply@example.com');
+        $this->assertCount(1, $mailer->replyTos);
+    }
+
+    public static function badValues(): iterable
+    {
+        yield 'from as a string' => ['from', 'john@example.com', '"from"'];
+        yield 'noReply without email' => ['noReply', ['name' => 'No Reply'], '"noReply"'];
+        yield 'recipient email not a string' => ['recipient', ['email' => ['x']], '"recipient"'];
+        yield 'recipients as a string' => ['recipients', 'john@example.com', '"recipients"'];
+        yield 'one of the ccs without email' => ['ccs', [['email' => 'a@example.com'], ['name' => 'B']], '"ccs"'];
+        yield 'attachments as a string' => ['attachments', '/tmp/x.pdf', '"attachments"'];
+        yield 'tags as a string' => ['tags', 'news', '"tags"'];
+        yield 'subject as an array' => ['subject', ['x'], '"subject"'];
+        yield 'localMode as an array' => ['localMode', [], '"localMode"'];
+        yield 'smtp as a string' => ['smtp', 'smtp.example.com', '"smtp"'];
+        yield 'smtp port not a number' => ['smtp', ['port' => 'abc'], '"port"'];
+    }
+
+    /** 2.1.0: a ConfigException naming the key (a TypeError or a warning before) */
+    #[DataProvider('badValues')]
+    public function testAValueOfTheWrongShapeIsAConfigException(string $key, mixed $value, string $named): void
+    {
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessage($named);
+
+        (new Mailer())->set($key, $value);
+    }
+
     public function testSetSMTPChangesType(): void
     {
         $mailer = new Mailer();

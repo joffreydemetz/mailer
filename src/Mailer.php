@@ -30,19 +30,32 @@ use Symfony\Component\Mime\Crypto\DkimSigner;
 /**
  * Mail — a facade over symfony/mailer: the config keys become a transport DSN
  * (DsnBuilder), the addresses and content a Symfony Email (EmailBuilder).
+ *
+ * Configure it with set() / setProperties() or the setters, then send().
  */
 class Mailer
 {
+  /**
+   * The transport: mail (PHP's mail()), smtp, mailchimp, sendmail or qmail.
+   * setSMTP() and setDKIM() set smtp, setMailchimp() sets mailchimp: the last call wins.
+   */
   public string $type = 'mail';
   /** a symfony/mailer DSN set here bypasses the type / smtp / mailchimp configs */
   public string $dsn = '';
+  /** The sender's domain (domain.tld): required, except for Mailchimp; the SMTP host and DKIM domain default to it. */
   public string $domain = '';
+  /** The Date header, any date DateTimeImmutable reads; generated when empty. */
   public string $timestamp = '';
+  /** @deprecated since 2.1.0, removed in 3.0.0: not used */
   public string $language = 'fr';
+  /** The charset of the bodies. */
   public string $charset = 'utf-8';
 
+  /** Skips the TLS peer verification (verify_peer=0): a local SMTP with a self-signed certificate only, never in production. */
   public bool $localMode = false;
+  /** A config that fails its check falls back to the next transport (mailchimp > smtp > mail), and the valid ones are chained in a failover(). */
   public bool $useFallback = false;
+  /** Highest priority (X-Priority: 1, X-MC-Important on Mailchimp). */
   public bool $important = false;
 
   public SMTPConfig $smtp;
@@ -51,18 +64,26 @@ class Mailer
   public ContentConfig $content;
 
   public ?Address $from = null;
+  /** @var Address[] */
   public array $recipients = [];
+  /** @var Address[] */
   public array $replyTos = [];
+  /** @var Address[] */
   public array $ccs = [];
+  /** @var Address[] */
   public array $bccs = [];
+  /** @var Attachment[] */
   public array $attachments = [];
+  /** @var string[] the Mailchimp tags (X-MC-Tags) */
   public array $tags = [];
   public string $subject = '';
 
+  /** @var string[] the SMTP conversation Symfony reports, line by line, after send() */
   public array $DebugInfos = [];
 
   private bool $noReply = false;
 
+  /** Empty configs and the BasicAltBody formatter. */
   public function __construct()
   {
     $this->smtp = new SMTPConfig();
@@ -73,6 +94,14 @@ class Mailer
     $this->content->altBodyFormatter = new BasicAltBody();
   }
 
+  /**
+   * set() each key.
+   *
+   * @param array<string, mixed>  $properties
+   * @return $this
+   *
+   * @throws ConfigException  An unknown key or a value of the wrong shape.
+   */
   public function setProperties(array $properties = [])
   {
     foreach ($properties as $key => $value) {
@@ -81,84 +110,93 @@ class Mailer
     return $this;
   }
 
+  /**
+   * Set one key: a config (content, smtp, dkim, mailchimp: an array of its keys),
+   * an address (from, noReply, recipient, replyTo, cc, bcc: ['email' => ..., 'name' => ...]),
+   * a list (recipients, replyTos, ccs, bccs, attachments, tags) or a property.
+   *
+   * An empty value (null, false, '' or []) of a config, address or list key sets nothing.
+   *
+   * @return $this
+   *
+   * @throws ConfigException  An unknown key or a value of the wrong shape (it was a TypeError
+   *                          or a warning before 2.1.0).
+   */
   public function set(string $key, mixed $value)
   {
     switch ($key) {
       case 'content':
-        $this->setContent($value);
-        break;
-
       case 'smtp':
-        $this->setSMTP($value);
-        break;
-
       case 'dkim':
-        $this->setDKIM($value);
-        break;
-
       case 'mailchimp':
-        $this->setMailchimp($value);
+        if (null !== ($data = $this->listOf($key, $value))) {
+          match ($key) {
+            'content' => $this->setContent($data),
+            'smtp' => $this->setSMTP($data),
+            'dkim' => $this->setDKIM($data),
+            'mailchimp' => $this->setMailchimp($data),
+          };
+        }
         break;
 
       case 'from':
-        $this->setFrom($value['email'], $value['name'] ?? '');
-        break;
-
       case 'noReply':
-        $this->setNoReply($value['email'], $value['name'] ?? '');
-        break;
-
       case 'recipient':
-        $this->addRecipient($value['email'], $value['name'] ?? '');
-        break;
-
       case 'replyTo':
-        $this->addReplyTo($value['email'], $value['name'] ?? '');
-        break;
-
       case 'cc':
-        $this->addCc($value['email'], $value['name'] ?? '');
-        break;
-
       case 'bcc':
-        $this->addBcc($value['email'], $value['name'] ?? '');
+        if (null !== ($person = $this->person($key, $value))) {
+          match ($key) {
+            'from' => $this->setFrom(...$person),
+            'noReply' => $this->setNoReply(...$person),
+            'recipient' => $this->addRecipient(...$person),
+            'replyTo' => $this->addReplyTo(...$person),
+            'cc' => $this->addCc(...$person),
+            'bcc' => $this->addBcc(...$person),
+          };
+        }
         break;
 
       case 'recipients':
-        $this->addRecipients($value);
-        break;
-
       case 'replyTos':
-        $this->addReplyTos($value);
-        break;
-
       case 'ccs':
-        $this->addCcs($value);
-        break;
-
       case 'bccs':
-        $this->addBccs($value);
-        break;
-
       case 'attachments':
-        $this->addAttachments($value);
-        break;
-
       case 'tags':
-        $this->addTags($value);
+        if (null !== ($list = $this->listOf($key, $value))) {
+          match ($key) {
+            'recipients' => $this->addRecipients($list),
+            'replyTos' => $this->addReplyTos($list),
+            'ccs' => $this->addCcs($list),
+            'bccs' => $this->addBccs($list),
+            'attachments' => $this->addAttachments($list),
+            'tags' => $this->addTags($list),
+          };
+        }
         break;
 
       default:
         if (property_exists($this, $key) === false) {
           throw new ConfigException('Property ' . $key . ' does not exist in ' . get_class($this));
         }
-        $this->{$key} = $value;
+
+        try {
+          $this->{$key} = $value;
+        } catch (\TypeError $e) {
+          throw new ConfigException('Invalid value for "' . $key . '": ' . get_debug_type($value) . ' given', 0, $e);
+        }
         break;
     }
 
     return $this;
   }
 
+  /**
+   * Switch to SMTP and set its config keys (host, port, secure, auth, user, pass).
+   *
+   * @param array<string, mixed>  $data
+   * @return $this
+   */
   public function setSMTP(array $data)
   {
     $this->type = 'smtp';
@@ -166,6 +204,12 @@ class Mailer
     return $this;
   }
 
+  /**
+   * Set the DKIM keys (domain, selector, private, passphrase) and switch to SMTP.
+   *
+   * @param array<string, mixed>  $data
+   * @return $this
+   */
   public function setDKIM(array $data)
   {
     $this->type = 'smtp';
@@ -173,6 +217,14 @@ class Mailer
     return $this;
   }
 
+  /**
+   * Switch to Mailchimp Transactional and set its keys (apiKey, user, track_opens...).
+   * It switches even without an apiKey: check() then refuses the mail unless
+   * useFallback is on. Call it only when there is a key.
+   *
+   * @param array<string, mixed>  $data
+   * @return $this
+   */
   public function setMailchimp(array $data)
   {
     $this->type = 'mailchimp';
@@ -180,12 +232,23 @@ class Mailer
     return $this;
   }
 
+  /**
+   * Set the content keys (isHtml, content, template, replacements, altBodyFormatter...).
+   *
+   * @param array<string, mixed>  $data
+   * @return $this
+   */
   public function setContent(array $data)
   {
     $this->content->setProperties($data);
     return $this;
   }
 
+  /**
+   * The sender; an empty email (after cleaning) sets nothing.
+   *
+   * @return $this
+   */
   public function setFrom(string $email, string $name = '')
   {
     if ($address = $this->checkAddress($email, $name)) {
@@ -194,14 +257,27 @@ class Mailer
     return $this;
   }
 
+  /**
+   * @param array<mixed>  $people  Each ['email' => string, 'name' => string], or empty.
+   * @return $this
+   *
+   * @throws ConfigException  An entry that is not an array with an "email" string.
+   */
   public function addRecipients(array $people)
   {
     foreach ($people as $person) {
-      $this->addRecipient($person['email'], $person['name'] ?? '');
+      if (null !== ($person = $this->person('recipients', $person))) {
+        $this->addRecipient(...$person);
+      }
     }
     return $this;
   }
 
+  /**
+   * Add a To address; an empty email (after cleaning) adds nothing.
+   *
+   * @return $this
+   */
   public function addRecipient(string $email, string $name = '')
   {
     if ($address = $this->checkAddress($email, $name)) {
@@ -210,6 +286,11 @@ class Mailer
     return $this;
   }
 
+  /**
+   * Replace the reply-to addresses with this one and refuse any later addReplyTo().
+   *
+   * @return $this
+   */
   public function setNoReply(string $email, string $name = 'No Reply')
   {
     $this->noReply = true;
@@ -221,14 +302,30 @@ class Mailer
     return $this;
   }
 
+  /**
+   * @param array<mixed>  $people  Each ['email' => string, 'name' => string], or empty.
+   * @return $this
+   *
+   * @throws ConfigException  An entry that is not an array with an "email" string, or a noReply is set.
+   */
   public function addReplyTos(array $people)
   {
     foreach ($people as $person) {
-      $this->addReplyTo($person['email'], $person['name'] ?? '');
+      if (null !== ($person = $this->person('replyTos', $person))) {
+        $this->addReplyTo(...$person);
+      }
     }
     return $this;
   }
 
+  /**
+   * Add a Reply-To address; an empty email (after cleaning) adds nothing.
+   * Without one, check() uses the sender.
+   *
+   * @return $this
+   *
+   * @throws ConfigException  When setNoReply() was called.
+   */
   public function addReplyTo(string $email, string $name = '')
   {
     if (true === $this->noReply) {
@@ -241,14 +338,27 @@ class Mailer
     return $this;
   }
 
+  /**
+   * @param array<mixed>  $people  Each ['email' => string, 'name' => string], or empty.
+   * @return $this
+   *
+   * @throws ConfigException  An entry that is not an array with an "email" string.
+   */
   public function addCcs(array $people)
   {
     foreach ($people as $person) {
-      $this->addCc($person['email'], $person['name'] ?? '');
+      if (null !== ($person = $this->person('ccs', $person))) {
+        $this->addCc(...$person);
+      }
     }
     return $this;
   }
 
+  /**
+   * Add a Cc address; an empty email (after cleaning) adds nothing.
+   *
+   * @return $this
+   */
   public function addCc(string $email, string $name = '')
   {
     if ($address = $this->checkAddress($email, $name)) {
@@ -257,14 +367,27 @@ class Mailer
     return $this;
   }
 
+  /**
+   * @param array<mixed>  $people  Each ['email' => string, 'name' => string], or empty.
+   * @return $this
+   *
+   * @throws ConfigException  An entry that is not an array with an "email" string.
+   */
   public function addBccs(array $people)
   {
     foreach ($people as $person) {
-      $this->addBcc($person['email'], $person['name'] ?? '');
+      if (null !== ($person = $this->person('bccs', $person))) {
+        $this->addBcc(...$person);
+      }
     }
     return $this;
   }
 
+  /**
+   * Add a Bcc address; an empty email (after cleaning) adds nothing.
+   *
+   * @return $this
+   */
   public function addBcc(string $email, string $name = '')
   {
     if ($address = $this->checkAddress($email, $name)) {
@@ -273,14 +396,37 @@ class Mailer
     return $this;
   }
 
+  /**
+   * @param array<mixed>  $attachments  Each an array: path, and the optional name, type, disposition (strings).
+   * @return $this
+   *
+   * @throws ConfigException  An entry that is not an array of strings.
+   */
   public function addAttachments(array $attachments)
   {
     foreach ($attachments as $attachment) {
-      $this->addAttachment($attachment['path'] ?? '', $attachment['name'] ?? '', $attachment['encoding'] ?? '', $attachment['type'] ?? '', $attachment['disposition'] ?? '');
+      if (!\is_array($attachment)) {
+        throw new ConfigException('"attachments" needs a list of arrays (path, name, type, disposition): ' . get_debug_type($attachment) . ' given');
+      }
+
+      try {
+        $this->addAttachment($attachment['path'] ?? '', $attachment['name'] ?? '', $attachment['encoding'] ?? '', $attachment['type'] ?? '', $attachment['disposition'] ?? '');
+      } catch (\TypeError $e) {
+        throw new ConfigException('"attachments" needs string values (path, name, type, disposition)', 0, $e);
+      }
     }
     return $this;
   }
 
+  /**
+   * Attach a file from a server path; an empty path adds nothing. The file is read at send().
+   *
+   * @param string  $name         The file name shown; the file's own when empty.
+   * @param string  $encoding     Not used: symfony/mime picks it (removed in 3.0.0).
+   * @param string  $type         The MIME type; application/octet-stream when empty.
+   * @param string  $disposition  attachment (default) or inline (embedded).
+   * @return $this
+   */
   public function addAttachment(string $path, string $name = '', string $encoding = '', string $type = '', string $disposition = '')
   {
     if ($attachment = $this->checkAttachment($path, $name, $encoding, $type, $disposition)) {
@@ -289,14 +435,29 @@ class Mailer
     return $this;
   }
 
+  /**
+   * @param array<mixed>  $tags  Strings.
+   * @return $this
+   *
+   * @throws ConfigException  A tag that is not a string.
+   */
   public function addTags(array $tags)
   {
     foreach ($tags as $tag) {
+      if (!\is_string($tag)) {
+        throw new ConfigException('"tags" needs a list of strings: ' . get_debug_type($tag) . ' given');
+      }
+
       $this->addTag($tag);
     }
     return $this;
   }
 
+  /**
+   * Add a Mailchimp tag (X-MC-Tags); an empty tag adds nothing.
+   *
+   * @return $this
+   */
   public function addTag(string $tag)
   {
     if ('' !== $tag) {
@@ -305,6 +466,11 @@ class Mailer
     return $this;
   }
 
+  /**
+   * Send with the highest priority.
+   *
+   * @return $this
+   */
   public function setAsImportant()
   {
     $this->important = true;
@@ -312,9 +478,11 @@ class Mailer
   }
 
   /**
-   * Check the configuration
-   * @throws  ConfigException
-   * @throws  Exception
+   * Check the configuration and fill in its defaults (SMTP host and DKIM domain
+   * from the domain, the reply-to from the sender); with useFallback, move to the
+   * next transport when one is not usable. send() calls it.
+   *
+   * @throws ConfigException
    */
   public function check(): void
   {
@@ -408,6 +576,10 @@ class Mailer
    * @throws SmtpException       an smtp / sendmail / native transport failure
    * @throws MailchimpException  a Mandrill failure (a rejected recipient is one)
    * @throws Exception           anything else (an unreadable attachment...)
+   *
+   * ConfigException extends \LogicException, not Exception: catch both.
+   *
+   * @return void
    */
   public function send()
   {
@@ -456,6 +628,9 @@ class Mailer
     return Transport::fromDsn($dsn);
   }
 
+  /**
+   * @throws ConfigException  An unreadable key or a wrong passphrase.
+   */
   protected function signer(): DkimSigner
   {
     try {
@@ -471,11 +646,17 @@ class Mailer
     }
   }
 
+  /**
+   * @return bool
+   */
   protected function isMailerAvailable()
   {
     return true === $this->canUseSmtp() || true === $this->canUseNativeMailer() || true === $this->canUseMailchimp();
   }
 
+  /**
+   * The cleaned address, or null when its email is empty.
+   */
   protected function checkAddress(string $email, string $name = ''): ?Address
   {
     $address = new Address($email, $name);
@@ -487,6 +668,9 @@ class Mailer
     return $address;
   }
 
+  /**
+   * The attachment, or null when its path is empty.
+   */
   protected function checkAttachment(string $path, string $name = '', string $encoding = '', string $type = '', string $disposition = ''): ?Attachment
   {
     $attachment = new Attachment($path, $name, $encoding, $type, $disposition);
@@ -498,18 +682,61 @@ class Mailer
     return $attachment;
   }
 
+  /** Whether symfony/mailer has its SMTP transport. */
   protected function canUseSmtp(): bool
   {
     return \class_exists(EsmtpTransport::class);
   }
 
+  /** Whether symfony/mailchimp-mailer is installed. */
   protected function canUseMailchimp(): bool
   {
     return \class_exists(MandrillTransportFactory::class);
   }
 
+  /** Whether PHP's mail() is available. */
   protected function canUseNativeMailer(): bool
   {
     return \function_exists('mail');
+  }
+
+  /**
+   * An address value of set() or of a list: [email, name], or null when empty.
+   *
+   * @return array{0: string, 1: string}|null
+   *
+   * @throws ConfigException  Not an array with an "email" string and an optional "name" string.
+   */
+  private function person(string $key, mixed $value): ?array
+  {
+    if (null === $value || false === $value || '' === $value || [] === $value) {
+      return null;
+    }
+
+    if (!\is_array($value) || !isset($value['email']) || !\is_string($value['email']) || !\is_string($value['name'] ?? '')) {
+      throw new ConfigException('"' . $key . '" needs an array with an "email" string and an optional "name" string');
+    }
+
+    return [$value['email'], $value['name'] ?? ''];
+  }
+
+  /**
+   * An array value of set(), or null when empty (null, false or '').
+   *
+   * @return array<mixed>|null
+   *
+   * @throws ConfigException  Not an array.
+   */
+  private function listOf(string $key, mixed $value): ?array
+  {
+    if (null === $value || false === $value || '' === $value) {
+      return null;
+    }
+
+    if (!\is_array($value)) {
+      throw new ConfigException('"' . $key . '" needs an array: ' . get_debug_type($value) . ' given');
+    }
+
+    return $value;
   }
 }
