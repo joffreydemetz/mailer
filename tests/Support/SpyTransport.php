@@ -18,9 +18,7 @@ class SpyTransport implements TransportInterface
     /** @var list<RawMessage> */
     public array $sent = [];
 
-    public function __construct(public string $debug = '', public ?string $failure = null)
-    {
-    }
+    public function __construct(public string $debug = '', public ?string $failure = null) {}
 
     public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
     {

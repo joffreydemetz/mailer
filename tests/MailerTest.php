@@ -15,7 +15,7 @@ class MailerTest extends TestCase
      */
     private function mailer(string ...$unavailable): Mailer
     {
-        return new class($unavailable) extends Mailer {
+        return new class ($unavailable) extends Mailer {
             public function __construct(private array $unavailable)
             {
                 parent::__construct();
@@ -226,32 +226,32 @@ class MailerTest extends TestCase
 
     public static function setKeys(): array
     {
-        $addresses = static fn (array $list): array => array_map('strval', $list);
+        $addresses = static fn(array $list): array => array_map('strval', $list);
 
         return [
-            'content' => ['content', ['isHtml' => true, 'content' => '<p>Hi</p>'], static fn (Mailer $m) => [$m->content->isHtml, $m->content->content], [true, '<p>Hi</p>']],
-            'smtp' => ['smtp', ['host' => 'smtp.example.com'], static fn (Mailer $m) => [$m->type, $m->smtp->use, $m->smtp->host], ['smtp', true, 'smtp.example.com']],
-            'dkim' => ['dkim', ['selector' => 'mail'], static fn (Mailer $m) => [$m->type, $m->dkim->use, $m->dkim->selector], ['smtp', true, 'mail']],
-            'mailchimp' => ['mailchimp', ['apiKey' => 'md-key'], static fn (Mailer $m) => [$m->type, $m->mailchimp->use, $m->mailchimp->apiKey], ['mailchimp', true, 'md-key']],
-            'from' => ['from', ['email' => 'site@example.com', 'name' => 'Site'], static fn (Mailer $m) => (string)$m->from, 'Site <site@example.com>'],
-            'from without a name' => ['from', ['email' => 'site@example.com'], static fn (Mailer $m) => (string)$m->from, 'site@example.com'],
-            'noReply' => ['noReply', ['email' => 'robot@example.com', 'name' => 'Robot'], static fn (Mailer $m) => $addresses($m->replyTos), ['Robot <robot@example.com>']],
-            'recipient' => ['recipient', ['email' => 'ann@example.com', 'name' => 'Ann'], static fn (Mailer $m) => $addresses($m->recipients), ['Ann <ann@example.com>']],
-            'replyTo' => ['replyTo', ['email' => 'help@example.com'], static fn (Mailer $m) => $addresses($m->replyTos), ['help@example.com']],
-            'cc' => ['cc', ['email' => 'cy@example.com', 'name' => 'Cy'], static fn (Mailer $m) => $addresses($m->ccs), ['Cy <cy@example.com>']],
-            'bcc' => ['bcc', ['email' => 'audit@example.com'], static fn (Mailer $m) => $addresses($m->bccs), ['audit@example.com']],
-            'recipients' => ['recipients', [['email' => 'ann@example.com', 'name' => 'Ann'], ['email' => 'bob@example.com'], ['email' => '']], static fn (Mailer $m) => $addresses($m->recipients), ['Ann <ann@example.com>', 'bob@example.com']],
-            'replyTos' => ['replyTos', [['email' => 'help@example.com', 'name' => 'Help'], ['email' => 'sales@example.com']], static fn (Mailer $m) => $addresses($m->replyTos), ['Help <help@example.com>', 'sales@example.com']],
-            'ccs' => ['ccs', [['email' => 'cy@example.com'], ['email' => 'dee@example.com', 'name' => 'Dee']], static fn (Mailer $m) => $addresses($m->ccs), ['cy@example.com', 'Dee <dee@example.com>']],
-            'bccs' => ['bccs', [['email' => 'audit@example.com'], ['email' => 'log@example.com']], static fn (Mailer $m) => $addresses($m->bccs), ['audit@example.com', 'log@example.com']],
+            'content' => ['content', ['isHtml' => true, 'content' => '<p>Hi</p>'], static fn(Mailer $m) => [$m->content->isHtml, $m->content->content], [true, '<p>Hi</p>']],
+            'smtp' => ['smtp', ['host' => 'smtp.example.com'], static fn(Mailer $m) => [$m->type, $m->smtp->use, $m->smtp->host], ['smtp', true, 'smtp.example.com']],
+            'dkim' => ['dkim', ['selector' => 'mail'], static fn(Mailer $m) => [$m->type, $m->dkim->use, $m->dkim->selector], ['smtp', true, 'mail']],
+            'mailchimp' => ['mailchimp', ['apiKey' => 'md-key'], static fn(Mailer $m) => [$m->type, $m->mailchimp->use, $m->mailchimp->apiKey], ['mailchimp', true, 'md-key']],
+            'from' => ['from', ['email' => 'site@example.com', 'name' => 'Site'], static fn(Mailer $m) => (string) $m->from, 'Site <site@example.com>'],
+            'from without a name' => ['from', ['email' => 'site@example.com'], static fn(Mailer $m) => (string) $m->from, 'site@example.com'],
+            'noReply' => ['noReply', ['email' => 'robot@example.com', 'name' => 'Robot'], static fn(Mailer $m) => $addresses($m->replyTos), ['Robot <robot@example.com>']],
+            'recipient' => ['recipient', ['email' => 'ann@example.com', 'name' => 'Ann'], static fn(Mailer $m) => $addresses($m->recipients), ['Ann <ann@example.com>']],
+            'replyTo' => ['replyTo', ['email' => 'help@example.com'], static fn(Mailer $m) => $addresses($m->replyTos), ['help@example.com']],
+            'cc' => ['cc', ['email' => 'cy@example.com', 'name' => 'Cy'], static fn(Mailer $m) => $addresses($m->ccs), ['Cy <cy@example.com>']],
+            'bcc' => ['bcc', ['email' => 'audit@example.com'], static fn(Mailer $m) => $addresses($m->bccs), ['audit@example.com']],
+            'recipients' => ['recipients', [['email' => 'ann@example.com', 'name' => 'Ann'], ['email' => 'bob@example.com'], ['email' => '']], static fn(Mailer $m) => $addresses($m->recipients), ['Ann <ann@example.com>', 'bob@example.com']],
+            'replyTos' => ['replyTos', [['email' => 'help@example.com', 'name' => 'Help'], ['email' => 'sales@example.com']], static fn(Mailer $m) => $addresses($m->replyTos), ['Help <help@example.com>', 'sales@example.com']],
+            'ccs' => ['ccs', [['email' => 'cy@example.com'], ['email' => 'dee@example.com', 'name' => 'Dee']], static fn(Mailer $m) => $addresses($m->ccs), ['cy@example.com', 'Dee <dee@example.com>']],
+            'bccs' => ['bccs', [['email' => 'audit@example.com'], ['email' => 'log@example.com']], static fn(Mailer $m) => $addresses($m->bccs), ['audit@example.com', 'log@example.com']],
             'attachments' => [
                 'attachments',
                 [['path' => '/files/a.pdf', 'name' => 'a.pdf', 'encoding' => '7bit', 'type' => 'application/pdf', 'disposition' => 'inline'], ['path' => '/files/b.bin'], ['name' => 'no path']],
-                static fn (Mailer $m) => array_map(static fn ($a) => [$a->path, $a->name, $a->encoding, $a->type, $a->disposition], $m->attachments),
+                static fn(Mailer $m) => array_map(static fn($a) => [$a->path, $a->name, $a->encoding, $a->type, $a->disposition], $m->attachments),
                 [['/files/a.pdf', 'a.pdf', '7bit', 'application/pdf', 'inline'], ['/files/b.bin', '', 'base64', 'application/octet-stream', 'attachment']],
             ],
-            'tags' => ['tags', ['promo', '', 'weekly'], static fn (Mailer $m) => $m->tags, ['promo', 'weekly']],
-            'any other property' => ['subject', 'Hello', static fn (Mailer $m) => $m->subject, 'Hello'],
+            'tags' => ['tags', ['promo', '', 'weekly'], static fn(Mailer $m) => $m->tags, ['promo', 'weekly']],
+            'any other property' => ['subject', 'Hello', static fn(Mailer $m) => $m->subject, 'Hello'],
         ];
     }
 
@@ -312,7 +312,7 @@ class MailerTest extends TestCase
 
         $this->assertSame(
             ['type' => 'mailchimp', 'valid' => true, 'smtp host' => '', 'replyTos' => []],
-            ['type' => $mailer->type, 'valid' => $mailer->mailchimp->valid, 'smtp host' => $mailer->smtp->host, 'replyTos' => $mailer->replyTos]
+            ['type' => $mailer->type, 'valid' => $mailer->mailchimp->valid, 'smtp host' => $mailer->smtp->host, 'replyTos' => $mailer->replyTos],
         );
     }
 
@@ -361,23 +361,23 @@ class MailerTest extends TestCase
         $smtp = ['host' => 'smtp.example.com', 'user' => 'mailer', 'pass' => 'secret'];
 
         return [
-            'no from' => [[], static fn (Mailer $m) => $m->from = null, 'Missing "from" Email email@domain.tld'],
-            'no domain' => [[], static fn (Mailer $m) => $m->domain = '', 'Missing "domain" Sender domain (domain.tld)'],
-            'no subject' => [[], static fn (Mailer $m) => $m->subject = '', 'No Subject for this email'],
-            'smtp credentials missing' => [[], static fn (Mailer $m) => $m->setSMTP(['host' => 'smtp.example.com']), 'Username and password required when SMTP auth is set to true'],
-            'dkim private key missing' => [[], static fn (Mailer $m) => $m->setDKIM(['selector' => 'mail']), 'Missing DKIM "private" key'],
-            'dkim selector missing' => [[], static fn (Mailer $m) => $m->setDKIM(['private' => 'key']), 'Missing DKIM "selector" key'],
-            'mailchimp api key missing' => [[], static fn (Mailer $m) => $m->setMailchimp(['use' => true]), 'Missing Api Key'],
-            'mailchimp bridge missing' => [['mailchimp'], static fn (Mailer $m) => $m->setMailchimp(['apiKey' => 'md-key']), 'Mailchimp needs an API key and symfony/mailchimp-mailer'],
-            'smtp transport missing' => [['smtp'], static fn (Mailer $m) => $m->setSMTP($smtp), 'SMTP needs a complete config (host, and user + pass when auth is on)'],
-            'mail() missing' => [['mail'], static fn (Mailer $m) => null, 'Native mail() function is required to use Mail features'],
-            'mail() missing, even with fallback' => [['mail'], static fn (Mailer $m) => $m->useFallback = true, 'Native mail() function is required to use Mail features'],
+            'no from' => [[], static fn(Mailer $m) => $m->from = null, 'Missing "from" Email email@domain.tld'],
+            'no domain' => [[], static fn(Mailer $m) => $m->domain = '', 'Missing "domain" Sender domain (domain.tld)'],
+            'no subject' => [[], static fn(Mailer $m) => $m->subject = '', 'No Subject for this email'],
+            'smtp credentials missing' => [[], static fn(Mailer $m) => $m->setSMTP(['host' => 'smtp.example.com']), 'Username and password required when SMTP auth is set to true'],
+            'dkim private key missing' => [[], static fn(Mailer $m) => $m->setDKIM(['selector' => 'mail']), 'Missing DKIM "private" key'],
+            'dkim selector missing' => [[], static fn(Mailer $m) => $m->setDKIM(['private' => 'key']), 'Missing DKIM "selector" key'],
+            'mailchimp api key missing' => [[], static fn(Mailer $m) => $m->setMailchimp(['use' => true]), 'Missing Api Key'],
+            'mailchimp bridge missing' => [['mailchimp'], static fn(Mailer $m) => $m->setMailchimp(['apiKey' => 'md-key']), 'Mailchimp needs an API key and symfony/mailchimp-mailer'],
+            'smtp transport missing' => [['smtp'], static fn(Mailer $m) => $m->setSMTP($smtp), 'SMTP needs a complete config (host, and user + pass when auth is on)'],
+            'mail() missing' => [['mail'], static fn(Mailer $m) => null, 'Native mail() function is required to use Mail features'],
+            'mail() missing, even with fallback' => [['mail'], static fn(Mailer $m) => $m->useFallback = true, 'Native mail() function is required to use Mail features'],
             'falling back to smtp without a from' => [[], static function (Mailer $m): void {
                 $m->from = null;
                 $m->useFallback = true;
                 $m->setMailchimp(['apiKey' => '']);
             }, 'Missing "from" Email email@domain.tld'],
-            'no transport at all' => [['mailchimp', 'smtp', 'mail'], static fn (Mailer $m) => $m->type = 'sendmail', 'No mailer available to send the message !'],
+            'no transport at all' => [['mailchimp', 'smtp', 'mail'], static fn(Mailer $m) => $m->type = 'sendmail', 'No mailer available to send the message !'],
         ];
     }
 

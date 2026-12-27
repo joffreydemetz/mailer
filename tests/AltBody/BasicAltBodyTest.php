@@ -73,7 +73,7 @@ class BasicAltBodyTest extends TestCase
         try {
             $result = $this->converter->convert('<style>' . str_repeat('a', 200) . '</style><p>Hello</p>');
         } finally {
-            ini_set('pcre.backtrack_limit', (string)$limit);
+            ini_set('pcre.backtrack_limit', (string) $limit);
         }
 
         $this->assertStringContainsString('Hello', $result);

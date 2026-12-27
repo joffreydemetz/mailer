@@ -37,18 +37,18 @@ class DsnBuilderTest extends TestCase
     public static function dsns(): array
     {
         return [
-            'native mail' => [static fn (Mailer $m) => null, 'native://default'],
-            'smtp with credentials, the password url-encoded' => [static fn (Mailer $m) => $m->setSMTP(self::SMTP), 'smtp://mailer:s%40cret@smtp.example.com:587'],
-            'smtp without auth' => [static fn (Mailer $m) => $m->setSMTP(['host' => 'smtp.example.com', 'auth' => false, 'port' => 25]), 'smtp://smtp.example.com:25'],
-            'smtps when secure is ssl' => [static fn (Mailer $m) => $m->setSMTP(self::SMTP + ['secure' => 'ssl', 'port' => 465]), 'smtps://mailer:s%40cret@smtp.example.com:465'],
+            'native mail' => [static fn(Mailer $m) => null, 'native://default'],
+            'smtp with credentials, the password url-encoded' => [static fn(Mailer $m) => $m->setSMTP(self::SMTP), 'smtp://mailer:s%40cret@smtp.example.com:587'],
+            'smtp without auth' => [static fn(Mailer $m) => $m->setSMTP(['host' => 'smtp.example.com', 'auth' => false, 'port' => 25]), 'smtp://smtp.example.com:25'],
+            'smtps when secure is ssl' => [static fn(Mailer $m) => $m->setSMTP(self::SMTP + ['secure' => 'ssl', 'port' => 465]), 'smtps://mailer:s%40cret@smtp.example.com:465'],
             'localMode skips the peer verification' => [static function (Mailer $m): void {
                 $m->localMode = true;
                 $m->setSMTP(self::SMTP);
             }, 'smtp://mailer:s%40cret@smtp.example.com:587?verify_peer=0'],
-            'mailchimp: the bridge\'s smtp transport, the from address as username' => [static fn (Mailer $m) => $m->setMailchimp(['apiKey' => 'md-key']), 'mandrill+smtp://site%40example.com:md-key@default'],
-            'mailchimp with its own username' => [static fn (Mailer $m) => $m->setMailchimp(['apiKey' => 'md-key', 'user' => 'Citadelles & Mazenod']), 'mandrill+smtp://Citadelles%20%26%20Mazenod:md-key@default'],
-            'sendmail' => [static fn (Mailer $m) => $m->type = 'sendmail', 'sendmail://default'],
-            'qmail' => [static fn (Mailer $m) => $m->type = 'qmail', 'sendmail://default?command=%2Fvar%2Fqmail%2Fbin%2Fsendmail%20-t'],
+            'mailchimp: the bridge\'s smtp transport, the from address as username' => [static fn(Mailer $m) => $m->setMailchimp(['apiKey' => 'md-key']), 'mandrill+smtp://site%40example.com:md-key@default'],
+            'mailchimp with its own username' => [static fn(Mailer $m) => $m->setMailchimp(['apiKey' => 'md-key', 'user' => 'Citadelles & Mazenod']), 'mandrill+smtp://Citadelles%20%26%20Mazenod:md-key@default'],
+            'sendmail' => [static fn(Mailer $m) => $m->type = 'sendmail', 'sendmail://default'],
+            'qmail' => [static fn(Mailer $m) => $m->type = 'qmail', 'sendmail://default?command=%2Fvar%2Fqmail%2Fbin%2Fsendmail%20-t'],
             'a dsn set on the mailer wins' => [static function (Mailer $m): void {
                 $m->setSMTP(self::SMTP);
                 $m->dsn = 'smtp://other.example.com';
@@ -62,7 +62,7 @@ class DsnBuilderTest extends TestCase
                 $m->useFallback = true;
                 $m->setSMTP(self::SMTP);
             }, 'failover(smtp://mailer:s%40cret@smtp.example.com:587 native://default)'],
-            'fallback with nothing to fall back to is no failover' => [static fn (Mailer $m) => $m->useFallback = true, 'native://default'],
+            'fallback with nothing to fall back to is no failover' => [static fn(Mailer $m) => $m->useFallback = true, 'native://default'],
         ];
     }
 

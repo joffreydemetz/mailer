@@ -15,13 +15,13 @@ use Soundasleep\Html2Text;
  */
 class SoundasleepAltBody implements AltBodyInterface
 {
-  /** The plain text of an html body. */
-  public function convert(string $html): string
-  {
-    return Html2Text::convert($html, [
-      'ignore_errors' => false,
-      'drop_links' => true,
-      'char_set' => 'auto',
-    ]);
-  }
+    /** The plain text of an html body. */
+    public function convert(string $html): string
+    {
+        return Html2Text::convert($html, [
+            'ignore_errors' => false,
+            'drop_links' => true,
+            'char_set' => 'auto',
+        ]);
+    }
 }

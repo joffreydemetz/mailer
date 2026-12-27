@@ -25,7 +25,7 @@ class MailerSendTest extends TestCase
     {
         $this->transport = new SpyTransport($debug, $failure);
 
-        $mailer = new class($this->transport) extends Mailer {
+        $mailer = new class ($this->transport) extends Mailer {
             public string $dsnUsed = '';
 
             public function __construct(private TransportInterface $spy)
@@ -126,7 +126,7 @@ class MailerSendTest extends TestCase
     /** a throwaway RSA key made for the tests (openssl genrsa 2048), signing nothing real */
     private static function privateKey(): string
     {
-        return (string)file_get_contents(__DIR__ . '/fixtures/dkim-test-key.pem');
+        return (string) file_get_contents(__DIR__ . '/fixtures/dkim-test-key.pem');
     }
 
     public function testAValidDkimConfigSignsTheMessage(): void

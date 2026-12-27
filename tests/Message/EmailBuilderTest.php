@@ -57,7 +57,7 @@ class EmailBuilderTest extends TestCase
 
     private static function strings(array $addresses): array
     {
-        return array_map(static fn (Address $a): string => $a->toString(), $addresses);
+        return array_map(static fn(Address $a): string => $a->toString(), $addresses);
     }
 
     public function testEveryAddressListIsCarriedOver(): void
@@ -210,7 +210,7 @@ class EmailBuilderTest extends TestCase
     {
         $headers = $this->build($this->mailchimp())->getHeaders();
 
-        $this->assertSame(['admin', 'user2admin'], array_map(static fn ($h) => $h->getValue(), iterator_to_array($headers->all('x-tag'), false)));
+        $this->assertSame(['admin', 'user2admin'], array_map(static fn($h) => $h->getValue(), iterator_to_array($headers->all('x-tag'), false)));
         $this->assertSame('opens,clicks', $headers->get('X-MC-Track')->getBodyAsString());
         $this->assertSame('true', $headers->get('X-MC-AutoText')->getBodyAsString());
         $this->assertSame('false', $headers->get('X-MC-AutoHtml')->getBodyAsString());

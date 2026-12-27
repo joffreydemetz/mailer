@@ -15,10 +15,10 @@ use PH7\HtmlToText\Convert;
  */
 class Ph7AltBody implements AltBodyInterface
 {
-  /** The plain text of an html body. */
-  public function convert(string $html): string
-  {
-    $html2Text = new Convert($html);
-    return $html2Text->getText();
-  }
+    /** The plain text of an html body. */
+    public function convert(string $html): string
+    {
+        $html2Text = new Convert($html);
+        return $html2Text->getText();
+    }
 }

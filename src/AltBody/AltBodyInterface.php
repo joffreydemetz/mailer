@@ -12,6 +12,6 @@ namespace JDZ\Mailer\AltBody;
  */
 interface AltBodyInterface
 {
-  /** The plain text of an html body. */
-  public function convert(string $html): string;
+    /** The plain text of an html body. */
+    public function convert(string $html): string;
 }

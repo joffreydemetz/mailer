@@ -11,14 +11,14 @@ class AddressTest extends TestCase
     {
         $address = new Address('john@example.com', 'John Doe');
 
-        $this->assertEquals('John Doe <john@example.com>', (string)$address);
+        $this->assertEquals('John Doe <john@example.com>', (string) $address);
     }
 
     public function testToStringWithoutName(): void
     {
         $address = new Address('john@example.com');
 
-        $this->assertEquals('john@example.com', (string)$address);
+        $this->assertEquals('john@example.com', (string) $address);
     }
 
     public function testCleansNewlines(): void

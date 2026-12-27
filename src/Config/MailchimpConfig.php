@@ -15,59 +15,59 @@ use JDZ\Mailer\Exception\ConfigException;
  */
 class MailchimpConfig extends Config
 {
-  /** Set by a non-empty apiKey. */
-  public bool $use = false;
+    /** Set by a non-empty apiKey. */
+    public bool $use = false;
 
-  public ?string $apiKey = null;
-  /** the Mandrill SMTP username (any string); the from address when empty */
-  public string $user = '';
-  public bool $track_opens = true;
-  public bool $track_clicks = true;
-  public bool $auto_text = true;
-  public bool $auto_html = false;
-  public bool $preserve_recipients = true;
-  /**
-   * @var string[]
-   * @deprecated since 2.1.0, removed in 3.0.0: not sent, use Mailer::addTag()
-   */
-  public array $tags = [];
+    public ?string $apiKey = null;
+    /** the Mandrill SMTP username (any string); the from address when empty */
+    public string $user = '';
+    public bool $track_opens = true;
+    public bool $track_clicks = true;
+    public bool $auto_text = true;
+    public bool $auto_html = false;
+    public bool $preserve_recipients = true;
+    /**
+     * @var string[]
+     * @deprecated since 2.1.0, removed in 3.0.0: not sent, use Mailer::addTag()
+     */
+    public array $tags = [];
 
-  /**
-   * @return $this
-   */
-  public function set(string $key, mixed $value)
-  {
-    if ('apiKey' === $key && $value && is_string($value)) {
-      $this->use = true;
-      $this->apiKey = $value;
+    /**
+     * @return $this
+     */
+    public function set(string $key, mixed $value)
+    {
+        if ('apiKey' === $key && $value && is_string($value)) {
+            $this->use = true;
+            $this->apiKey = $value;
+        }
+
+        return parent::set($key, $value);
     }
 
-    return parent::set($key, $value);
-  }
-
-  /**
-   * @param string[]  $tags
-   * @return $this
-   *
-   * @deprecated since 2.1.0, removed in 3.0.0: not sent, use Mailer::addTags()
-   */
-  public function setTags(array $tags)
-  {
-    $this->tags = $tags;
-    return $this;
-  }
-
-  /** @inheritDoc */
-  public function check(): void
-  {
-    if (false === $this->use) {
-      return;
+    /**
+     * @param string[]  $tags
+     * @return $this
+     *
+     * @deprecated since 2.1.0, removed in 3.0.0: not sent, use Mailer::addTags()
+     */
+    public function setTags(array $tags)
+    {
+        $this->tags = $tags;
+        return $this;
     }
 
-    if (!$this->apiKey) {
-      throw new ConfigException('Missing Api Key');
-    }
+    /** @inheritDoc */
+    public function check(): void
+    {
+        if (false === $this->use) {
+            return;
+        }
 
-    $this->valid = true;
-  }
+        if (!$this->apiKey) {
+            throw new ConfigException('Missing Api Key');
+        }
+
+        $this->valid = true;
+    }
 }

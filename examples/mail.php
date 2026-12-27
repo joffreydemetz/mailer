@@ -1,4 +1,5 @@
 <?php
+
 require_once realpath(__DIR__ . '/../vendor/autoload.php');
 
 use Symfony\Component\Dotenv\Dotenv;
@@ -26,7 +27,7 @@ try {
     ]);
 
     $mail->setSMTP([
-        'port' => (int)($_ENV['SMTP_PORT'] ?? 587),
+        'port' => (int) ($_ENV['SMTP_PORT'] ?? 587),
         'auth' => filter_var($_ENV['SMTP_AUTH'] ?? true, FILTER_VALIDATE_BOOLEAN),
         'host' => $_ENV['SMTP_HOST'] ?? '',
         'user' => $_ENV['SMTP_USER'] ?? '',
