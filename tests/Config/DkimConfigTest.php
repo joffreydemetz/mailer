@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Mailer\Tests\Config;
 
 use JDZ\Mailer\Config\DkimConfig;
@@ -11,7 +13,6 @@ class DkimConfigTest extends TestCase
 {
     private const COMPLETE = [
         'domain' => 'example.com',
-        'identity' => 'site@example.com',
         'private' => '/keys/dkim.pem',
         'selector' => 'mail',
     ];
@@ -37,7 +38,6 @@ class DkimConfigTest extends TestCase
     {
         return [
             'domain' => ['domain', 'Missing DKIM "domain"'],
-            'identity' => ['identity', 'Missing DKIM "identity"'],
             'private' => ['private', 'Missing DKIM "private" key'],
             'selector' => ['selector', 'Missing DKIM "selector" key'],
         ];

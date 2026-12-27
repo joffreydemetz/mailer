@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Mailer\Tests\Message;
 
 use JDZ\Mailer\Exception\ConfigException;
@@ -144,7 +146,7 @@ class EmailBuilderTest extends TestCase
     public function testTheTextAlternativeIsNestedInsideTheMixedPartWithTheAttachments(): void
     {
         $mailer = $this->ready();
-        $mailer->addAttachment($this->file('report.pdf'), 'report.pdf', '', 'application/pdf');
+        $mailer->addAttachment($this->file('report.pdf'), 'report.pdf', 'application/pdf');
 
         $body = $this->build($mailer)->getBody();
 
@@ -156,7 +158,7 @@ class EmailBuilderTest extends TestCase
     public function testAnAttachmentKeepsItsNameAndType(): void
     {
         $mailer = $this->ready();
-        $mailer->addAttachment($this->file('report.pdf'), 'octobre.pdf', '', 'application/pdf');
+        $mailer->addAttachment($this->file('report.pdf'), 'octobre.pdf', 'application/pdf');
 
         $attachment = $this->build($mailer)->getAttachments()[0];
 
@@ -179,7 +181,7 @@ class EmailBuilderTest extends TestCase
     public function testAnInlineAttachmentIsEmbedded(): void
     {
         $mailer = $this->ready();
-        $mailer->addAttachment($this->file('logo.png'), 'logo.png', '', 'image/png', 'inline');
+        $mailer->addAttachment($this->file('logo.png'), 'logo.png', 'image/png', 'inline');
 
         $attachment = $this->build($mailer)->getAttachments()[0];
 

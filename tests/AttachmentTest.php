@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Mailer\Tests;
 
 use PHPUnit\Framework\TestCase;
@@ -13,7 +15,6 @@ class AttachmentTest extends TestCase
 
         $this->assertEquals('/path/to/file.pdf', $attachment->path);
         $this->assertEquals('', $attachment->name);
-        $this->assertEquals('base64', $attachment->encoding);
         $this->assertEquals('application/octet-stream', $attachment->type);
         $this->assertEquals('attachment', $attachment->disposition);
     }

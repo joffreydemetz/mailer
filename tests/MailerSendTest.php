@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Mailer\Tests;
 
 use JDZ\Mailer\Exception\MailchimpException;
@@ -140,7 +142,7 @@ class MailerSendTest extends TestCase
         $signature = $this->transport->sent[0]->getHeaders()->get('DKIM-Signature')->getBodyAsString();
         $this->assertStringContainsString('d=example.com;', $signature);
         $this->assertStringContainsString('s=mail;', $signature);
-        // symfony/mime signs as the domain (i=@domain): the identity of the config is not used
+        // symfony/mime signs as the domain (i=@domain)
         $this->assertStringContainsString('i=@example.com;', $signature);
     }
 
@@ -148,7 +150,7 @@ class MailerSendTest extends TestCase
     {
         $mailer = $this->mailer();
         $mailer->setMailchimp(['apiKey' => 'md-key']);
-        $mailer->setDKIM(['private' => self::privateKey(), 'selector' => 'mail', 'domain' => 'example.com', 'identity' => 'site@example.com']);
+        $mailer->setDKIM(['private' => self::privateKey(), 'selector' => 'mail', 'domain' => 'example.com']);
         // setDKIM switches the type to smtp: Mailchimp is asked for explicitly
         $mailer->type = 'mailchimp';
 

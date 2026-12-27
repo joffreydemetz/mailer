@@ -1,13 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
  */
 
 namespace JDZ\Mailer\AltBody;
-
-use JDZ\Mailer\AltBody\AltBodyInterface;
 
 /**
  * The built-in text alternative: head, title, style and script removed, tags

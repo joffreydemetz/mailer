@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -20,32 +22,29 @@ abstract class Config
     /**
      * set() each key.
      *
-     * @param array<string, mixed>  $properties
-     * @return $this  (2.1.0; it returned nothing)
-     *
+     * @param array<mixed>  $properties
      * @throws ConfigException  An unknown key or a value of the wrong type.
      */
-    public function setProperties(array $properties = [])
+    public function setProperties(array $properties = []): static
     {
         foreach ($properties as $key => $value) {
-            $this->set($key, $value);
+            // a list has no key names: set() says so
+            $this->set((string) $key, $value);
         }
         return $this;
     }
 
     /**
-     * @return $this
-     *
      * @throws ConfigException  An unknown key or a value of the wrong type (a TypeError before 2.1.0).
      */
-    public function set(string $key, mixed $value)
+    public function set(string $key, mixed $value): static
     {
         if (property_exists($this, $key) === false) {
             throw new ConfigException('Property ' . $key . ' does not exist in ' . get_class($this));
         }
 
         try {
-            $this->{$key} = $value;
+            $this->{$key} = Cast::like($this->{$key} ?? null, $value);
         } catch (\TypeError $e) {
             throw new ConfigException('Invalid value for "' . $key . '" in ' . get_class($this) . ': ' . get_debug_type($value) . ' given', 0, $e);
         }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -7,7 +9,6 @@
 
 namespace JDZ\Mailer\Config;
 
-use JDZ\Mailer\Config\Config;
 use JDZ\Mailer\Exception\ConfigException;
 
 /**
@@ -18,8 +19,6 @@ class SmtpConfig extends Config
     /** Set by the first set(). */
     public bool $use = false;
 
-    /** @deprecated since 2.1.0, removed in 3.0.0: not used (the SMTP conversation is in Mailer::$DebugInfos) */
-    public int $debug = 0;
     public int $port = 587;
     /** Whether user and pass are sent. */
     public bool $auth = true;
@@ -30,10 +29,7 @@ class SmtpConfig extends Config
     /** tls (STARTTLS on smtp://) or ssl (smtps://). */
     public string $secure = 'tls';
 
-    /**
-     * @return $this
-     */
-    public function set(string $key, mixed $value)
+    public function set(string $key, mixed $value): static
     {
         $this->use = true;
         return parent::set($key, $value);

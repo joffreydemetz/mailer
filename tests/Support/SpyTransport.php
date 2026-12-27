@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Mailer\Tests\Support;
 
 use Symfony\Component\Mailer\Envelope;

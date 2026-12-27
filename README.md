@@ -18,8 +18,8 @@ composer require soundasleep/html2text       # Soundasleep html-to-text converte
 
 ## Requirements
 
-- PHP 8.2 or higher (tested on PHP 8.2 to 8.6)
-- symfony/mailer ^7.4.27 and symfony/mime ^7.4.27 (installed with the package; the first 7.4 releases free of the December 2026 advisories)
+- PHP 8.5 or higher (tested on 8.5 and 8.6); on PHP 8.2 to 8.4, use the 2.1 line (`^2.1`)
+- symfony/mailer and symfony/mime ^7.4.27 or ^8.2.2 (installed with the package; the first releases free of the December 2026 advisories)
 
 ## Configuration
 
@@ -58,7 +58,7 @@ $mail->setContent([
 
 $mail->setSMTP([
     'host' => $_ENV['SMTP_HOST'],
-    'port' => (int)$_ENV['SMTP_PORT'],
+    'port' => $_ENV['SMTP_PORT'],
     'secure' => $_ENV['SMTP_SECURE'],   // tls (STARTTLS) or ssl (smtps)
     'auth' => true,
     'user' => $_ENV['SMTP_USER'],
@@ -85,7 +85,7 @@ The SMTP `host` is a host name, an IPv4 address or an `[IPv6]` address; it defau
 - a list: `recipients`, `replyTos`, `ccs`, `bccs` (of addresses), `attachments` (of `['path' => ..., 'name' => ..., 'type' => ..., 'disposition' => ...]`), `tags` (of strings);
 - any other public property by name (`domain`, `subject`, `localMode`, `useFallback`, `dsn`...).
 
-An empty value (`null`, `false`, `''` or `[]`) of a config, address or list key sets nothing. A value of the wrong shape or type is a `ConfigException` naming the key; an address with an empty email is skipped.
+An empty value (`null`, `false`, `''` or `[]`) of a config, address or list key sets nothing. A value takes the type of its key, so the text of an `.env` works: `'587'` for the port, `'1'`, `'true'`, `'0'`, `'false'` or `'off'` for a switch. One that cannot (`'587 tls'`, `'maybe'`) and a value of the wrong shape are a `ConfigException` naming the key; an address with an empty email is skipped.
 
 ### A symfony/mailer DSN
 
@@ -165,7 +165,7 @@ $mail->setDKIM([
 ]);
 ```
 
-The message is signed with `Symfony\Component\Mime\Crypto\DkimSigner` (rsa-sha256, relaxed/relaxed) before the SMTP, sendmail or native transport. Mandrill signs on its own side: a Mailchimp mail is not signed here. symfony/mime signs as the domain (`i=@domain`): the `identity` key is accepted but not used, and goes in 3.0.0.
+The message is signed with `Symfony\Component\Mime\Crypto\DkimSigner` (rsa-sha256, relaxed/relaxed) before the SMTP, sendmail or native transport. Mandrill signs on its own side: a Mailchimp mail is not signed here. symfony/mime signs as the domain (`i=@domain`).
 
 ### Recipients
 
@@ -190,11 +190,11 @@ An address that is not RFC-compliant is a `ConfigException` at `send()`.
 ### Attachments
 
 ```php
-$mail->addAttachment('/path/to/file.pdf', 'report.pdf', '', 'application/pdf');
-$mail->addAttachment('/path/to/logo.png', 'logo.png', '', 'image/png', 'inline');   // embedded
+$mail->addAttachment('/path/to/file.pdf', 'report.pdf', 'application/pdf');
+$mail->addAttachment('/path/to/logo.png', 'logo.png', 'image/png', 'inline');   // embedded
 ```
 
-The name defaults to the file's; the `encoding` argument is accepted for compatibility and ignored (Symfony picks it; it goes in 3.0.0). An HTML mail with a text alternative and attachments is a `multipart/mixed` holding a `multipart/alternative`.
+The name defaults to the file's. An HTML mail with a text alternative and attachments is a `multipart/mixed` holding a `multipart/alternative`.
 
 ### Content Replacements
 
@@ -237,7 +237,7 @@ Three HTML-to-plain-text converters are available:
 - `MailchimpException` - A Mandrill failure, a rejected recipient included
 - `Exception` - Anything else (an unreadable attachment...)
 
-`ConfigException` extends `\LogicException`, not the package's `Exception` (which extends `\Exception`): a `catch (\JDZ\Mailer\Exception\Exception $e)` alone misses the configuration errors. Catch both, as below.
+All of them are a `JDZ\Mailer\Exception\ExceptionInterface`: one `catch` for everything. `ConfigException` extends `\LogicException`, not the package's `Exception`, so a `catch (\JDZ\Mailer\Exception\Exception $e)` alone misses the configuration errors. To tell them apart:
 
 ```php
 try {
@@ -255,7 +255,7 @@ try {
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md); [UPGRADE.md](UPGRADE.md) lists what 2.0.0 changed and what 3.0.0 changes.
+See [CHANGELOG.md](CHANGELOG.md); [UPGRADE.md](UPGRADE.md) shows how to move from 1.x to 2.0.0 and from 2.x to 3.0.0.
 
 ## Testing
 

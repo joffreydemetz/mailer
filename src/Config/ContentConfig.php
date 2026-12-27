@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -7,7 +9,6 @@
 
 namespace JDZ\Mailer\Config;
 
-use JDZ\Mailer\Config\Config;
 use JDZ\Mailer\Exception\ConfigException;
 use JDZ\Mailer\AltBody\AltBodyInterface;
 
@@ -17,7 +18,6 @@ use JDZ\Mailer\AltBody\AltBodyInterface;
  * templateOnly: if true, the content will be ignored and only the template will be used
  * isHtml: if true, the content will be treated as HTML
  * maxMailContentWidth: max width of the mail content in px
- * style: not used (deprecated)
  * template: template to be used for the content
  * content: content to be used for the mail
  * Body: body of the mail
@@ -30,14 +30,13 @@ class ContentConfig extends Config
     public bool $isHtml = false;
     public bool $templateOnly = false; // if true, the content will be ignored and only the template will be used
     public int $maxMailContentWidth = 0;
-    /** @deprecated since 2.1.0, removed in 3.0.0: not used */
-    public string $style = '';
     public string $template = '{{BODY}}';
     public string $content = '';
 
     public string $Body = '';
     public string $AltBody = '';
 
+    /** @var array<string, string> what to replace => its text, in the content and the template */
     public array $replacements = [];
 
     public AltBodyInterface $altBodyFormatter;

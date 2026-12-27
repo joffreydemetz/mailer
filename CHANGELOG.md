@@ -1,5 +1,35 @@
 # Changelog
 
+## 3.0.0 — 2026-12-27
+
+PHP >= 8.5, tested on 8.5 and 8.6, with Symfony 7.4 and 8. The mails are the same. The 2.1 line stays open for
+fixes on PHP 8.2 to 8.4. How to move: [UPGRADE.md](UPGRADE.md).
+
+### Added
+
+- `ExceptionInterface`, on every exception of the package: one `catch` for all of them, `ConfigException`
+  included.
+- Symfony 8 is accepted, from 8.2.2 (earlier releases have security advisories).
+
+### Changed
+
+- A switch given as text is read: `'false'`, `'off'` and `'no'` are false. They were true, as any text is for
+  PHP. A text that is not a switch is a `ConfigException`.
+- `addAttachment()` loses its third argument, `$encoding`, which was not used. A disposition other than
+  `attachment` and `inline` is a `ConfigException`, so a call left as it was is refused.
+- The fluent methods declare `: static`, `send()` `: void`.
+- `declare(strict_types=1)` in every file.
+
+### Removed
+
+- What did nothing: `Mailer::$language`, `SmtpConfig::$debug`, `DkimConfig::$identity`,
+  `ContentConfig::$style`, `Attachment::$encoding`, `MailchimpConfig::$tags` and `setTags()`. Setting one of
+  these keys is a `ConfigException`.
+
+### Tests
+
+- PHPUnit 13.
+
 ## 2.1.0 — 2026-12-20
 
 PHP 8.2 to 8.6 compatibility; still `php >=8.2`. Read [UPGRADE.md](UPGRADE.md) for what 3.0.0 changes.

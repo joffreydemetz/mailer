@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Mailer\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -141,13 +143,11 @@ class MailerTest extends TestCase
         $mailer = new Mailer();
         $mailer->setProperties([
             'domain' => 'example.com',
-            'language' => 'en',
             'charset' => 'utf-8',
             'localMode' => true,
         ]);
 
         $this->assertEquals('example.com', $mailer->domain);
-        $this->assertEquals('en', $mailer->language);
         $this->assertTrue($mailer->localMode);
     }
 
@@ -185,6 +185,11 @@ class MailerTest extends TestCase
         yield 'subject as an array' => ['subject', ['x'], '"subject"'];
         yield 'localMode as an array' => ['localMode', [], '"localMode"'];
         yield 'smtp as a string' => ['smtp', 'smtp.example.com', '"smtp"'];
+        yield 'localMode as another word' => ['localMode', 'maybe', '"localMode"'];
+        yield 'smtp auth as a number' => ['smtp', ['auth' => 2], '"auth"'];
+        yield 'smtp as a list' => ['smtp', ['smtp.example.com'], 'Property 0'];
+        yield 'an attachment name as an array' => ['attachments', [['path' => '/x', 'name' => ['a']]], '"attachments"'];
+        yield 'smtp port with a unit' => ['smtp', ['port' => '587 tls'], '"port"'];
         yield 'smtp port not a number' => ['smtp', ['port' => 'abc'], '"port"'];
     }
 
@@ -196,6 +201,64 @@ class MailerTest extends TestCase
         $this->expectExceptionMessage($named);
 
         (new Mailer())->set($key, $value);
+    }
+
+    public static function textValues(): iterable
+    {
+        yield 'a port' => ['port', '587', 587];
+        yield 'a switch on' => ['auth', '1', true];
+        yield 'a switch on, as a word' => ['auth', 'true', true];
+        yield 'a switch off' => ['auth', '0', false];
+        yield 'a switch off, as a word' => ['auth', 'off', false];
+        // "false" was true: a text that is not empty
+        yield 'a switch off, as "false"' => ['auth', 'false', false];
+        yield 'an empty switch' => ['auth', '', false];
+        yield 'a user that is a number' => ['user', 42, '42'];
+        yield 'no secure' => ['secure', false, ''];
+    }
+
+    /** 3.0.0: an .env or a YAML file gives text: it takes the type of the property */
+    #[DataProvider('textValues')]
+    public function testAConfigValueTakesTheTypeOfItsProperty(string $key, mixed $value, mixed $expected): void
+    {
+        $mailer = (new Mailer())->setSMTP([$key => $value]);
+
+        $this->assertSame($expected, $mailer->smtp->get($key));
+    }
+
+    public function testAPropertyOfTheMailerTakesItsTypeToo(): void
+    {
+        $mailer = (new Mailer())->setProperties(['localMode' => 'false', 'useFallback' => '1', 'subject' => 12]);
+
+        $this->assertSame([false, true, '12'], [$mailer->localMode, $mailer->useFallback, $mailer->subject]);
+    }
+
+    public static function removedKeys(): iterable
+    {
+        yield 'language' => ['language', 'fr'];
+        yield 'smtp debug' => ['smtp', ['debug' => 2]];
+        yield 'dkim identity' => ['dkim', ['identity' => 'site@example.com']];
+        yield 'mailchimp tags' => ['mailchimp', ['tags' => ['x']]];
+        yield 'content style' => ['content', ['style' => 'x']];
+    }
+
+    /** 3.0.0: the keys that did nothing are gone */
+    #[DataProvider('removedKeys')]
+    public function testARemovedKeyIsRefused(string $key, mixed $value): void
+    {
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessage('does not exist');
+
+        (new Mailer())->set($key, $value);
+    }
+
+    /** 3.0.0: a 2.x call that gives the encoding third would send the type as the disposition */
+    public function testACallWithTheOldEncodingArgumentIsRefused(): void
+    {
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessage('"application/pdf" given');
+
+        (new Mailer())->addAttachment('/path/file.pdf', 'doc.pdf', '', 'application/pdf');
     }
 
     public function testSetSMTPChangesType(): void
@@ -246,9 +309,9 @@ class MailerTest extends TestCase
             'bccs' => ['bccs', [['email' => 'audit@example.com'], ['email' => 'log@example.com']], static fn(Mailer $m) => $addresses($m->bccs), ['audit@example.com', 'log@example.com']],
             'attachments' => [
                 'attachments',
-                [['path' => '/files/a.pdf', 'name' => 'a.pdf', 'encoding' => '7bit', 'type' => 'application/pdf', 'disposition' => 'inline'], ['path' => '/files/b.bin'], ['name' => 'no path']],
-                static fn(Mailer $m) => array_map(static fn($a) => [$a->path, $a->name, $a->encoding, $a->type, $a->disposition], $m->attachments),
-                [['/files/a.pdf', 'a.pdf', '7bit', 'application/pdf', 'inline'], ['/files/b.bin', '', 'base64', 'application/octet-stream', 'attachment']],
+                [['path' => '/files/a.pdf', 'name' => 'a.pdf', 'type' => 'application/pdf', 'disposition' => 'inline'], ['path' => '/files/b.bin'], ['name' => 'no path']],
+                static fn(Mailer $m) => array_map(static fn($a) => [$a->path, $a->name, $a->type, $a->disposition], $m->attachments),
+                [['/files/a.pdf', 'a.pdf', 'application/pdf', 'inline'], ['/files/b.bin', '', 'application/octet-stream', 'attachment']],
             ],
             'tags' => ['tags', ['promo', '', 'weekly'], static fn(Mailer $m) => $m->tags, ['promo', 'weekly']],
             'any other property' => ['subject', 'Hello', static fn(Mailer $m) => $m->subject, 'Hello'],
@@ -286,19 +349,19 @@ class MailerTest extends TestCase
     {
         $mailer = $this->ready();
         $mailer->setSMTP(['host' => 'smtp.example.net', 'user' => 'mailer', 'pass' => 'secret']);
-        $mailer->setDKIM(['domain' => 'mail.example.com', 'identity' => 'site@example.com', 'private' => 'key', 'selector' => 'mail']);
+        $mailer->setDKIM(['domain' => 'mail.example.com', 'private' => 'key', 'selector' => 'mail']);
         $mailer->addReplyTo('help@example.com', 'Help');
         $mailer->check();
 
         $this->assertSame([
             'type' => 'smtp',
             'smtp' => ['smtp.example.net', true],
-            'dkim' => ['mail.example.com', 'site@example.com', true],
+            'dkim' => ['mail.example.com', true],
             'replyTos' => ['Help <help@example.com>'],
         ], [
             'type' => $mailer->type,
             'smtp' => [$mailer->smtp->host, $mailer->smtp->valid],
-            'dkim' => [$mailer->dkim->domain, $mailer->dkim->identity, $mailer->dkim->valid],
+            'dkim' => [$mailer->dkim->domain, $mailer->dkim->valid],
             'replyTos' => array_map('strval', $mailer->replyTos),
         ]);
     }
@@ -404,19 +467,5 @@ class MailerTest extends TestCase
         $this->expectExceptionMessageMatches('/^No message content nor template was set$/');
 
         $mailer->send();
-    }
-
-    /**
-     * The DKIM identity (the i= tag of the signature) is an address: it used to
-     * default to the sender's display name.
-     */
-    public function testTheDkimIdentityDefaultsToTheSendersAddress(): void
-    {
-        $mailer = $this->ready();
-        $mailer->setSMTP(['host' => 'smtp.example.net', 'user' => 'mailer', 'pass' => 'secret']);
-        $mailer->setDKIM(['private' => 'key', 'selector' => 'mail']);
-        $mailer->check();
-
-        $this->assertSame(['site@example.com', true], [$mailer->dkim->identity, $mailer->dkim->valid]);
     }
 }

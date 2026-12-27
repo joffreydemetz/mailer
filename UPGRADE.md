@@ -2,28 +2,51 @@
 
 ## From 2.x to 3.0.0
 
-3.0.0 requires **PHP 8.5**. Until you move, stay on `^2.1`: 2.1.0 runs on PHP 8.2 to 8.6 without a deprecation and keeps receiving fixes on the `2.1` branch.
+3.0.0 requires **PHP 8.5** and runs on 8.6, with Symfony 7.4 (from 7.4.27) or 8 (from 8.2.2). On PHP 8.2 to
+8.4, stay on the 2.1 line (`^2.1`): it still gets fixes. The mails are the same.
 
-### Requirements
+### Keys that did nothing
 
-- PHP 8.5 or higher.
-- `symfony/mailer` and `symfony/mime` `^7.4.27 || ^8.0`.
-- PHPUnit 13 for the test suite.
+Setting one of them is a `ConfigException`, and the mail is not sent: look for them in your config files.
 
-### Strict types
+| 2.x | 3.0.0 |
+|---|---|
+| `language` | drop it |
+| `smtp.debug` | drop it: the SMTP conversation is in `$mailer->DebugInfos` |
+| `dkim.identity` | drop it: the mail is signed as the domain |
+| `content.style` | drop it |
+| `mailchimp.tags`, `MailchimpConfig::setTags()` | the `tags` key of the mailer, `addTag()` or `addTags()` |
 
-Every file declares `strict_types=1`. Values set through `set()`, `setProperties()` and the configs are no longer converted: `'port' => '587'` (a string), `'auth' => '1'` or a `localMode` read from the environment as a string are a `ConfigException`. Cast config values read from `.env` or a config store before setting them.
+### `addAttachment()`
 
-### Removed
+The unused `$encoding` is gone, and the type comes third:
 
-- `Mailer::$language`, `SmtpConfig::$debug`, `DkimConfig::$identity`, `ContentConfig::$style`, `Attachment::$encoding`: they were not used. Setting one of these keys is a `ConfigException` (unknown key): drop it from your config.
-- `MailchimpConfig::$tags` and `setTags()`: use `Mailer::addTag()` / `addTags()` or the `tags` key of the mailer.
-- The `$encoding` argument of `addAttachment()` and the `encoding` key of an attachment: `addAttachment(string $path, string $name = '', string $type = '', string $disposition = '')`. A call that passes the type by position drops the `''` before it.
+```php
+// 2.x
+$mail->addAttachment($path, 'report.pdf', '', 'application/pdf');
+// 3.0.0
+$mail->addAttachment($path, 'report.pdf', 'application/pdf');
+```
 
-### Changed
+A call left as it was is a `ConfigException` (the type is no disposition). In `addAttachments()`, the
+`encoding` key is ignored.
 
-- The fluent methods (`set()`, `setProperties()`, the `set*()`, `add*()` and `setAsImportant()`) declare `: static`, and `send()` declares `: void`. A subclass that overrides one must declare the same return type.
-- Every method declares its parameter and return types.
+### Values given as text
+
+A config read from an `.env` still works without a cast: `'587'` for the port, `'1'` or `'0'` for a switch.
+One change: `'false'`, `'off'` and `'no'` are now false, where any text was true. Check a `localMode`,
+`useFallback` or `smtp.auth` set that way.
+
+### Also in 3.0.0
+
+- The fluent methods declare `: static` and `send()` `: void`: a subclass that overrides one must declare it
+  too.
+- `declare(strict_types=1)` in every file. It applies to the package's own code: how your code calls it
+  does not change.
+- PHPUnit 13 for the package's own tests.
+
+`ConfigException` still extends `\LogicException`, and the last of `setSMTP()` and `setMailchimp()` still decides
+the transport.
 
 ## From 1.x to 2.0.0
 

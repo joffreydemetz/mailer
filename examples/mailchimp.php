@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * Mailchimp Transactional Test
  *
@@ -9,8 +11,6 @@
  * @mailchimp   true
  * @altbody     Basic
  */
-
-error_reporting(E_ALL & ~E_DEPRECATED);
 
 require_once realpath(__DIR__ . '/../vendor/autoload.php');
 

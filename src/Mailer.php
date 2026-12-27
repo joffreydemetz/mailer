@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -7,14 +9,13 @@
 
 namespace JDZ\Mailer;
 
+use JDZ\Mailer\Config\Cast;
 use JDZ\Mailer\Config\ContentConfig;
 use JDZ\Mailer\Config\SmtpConfig;
 use JDZ\Mailer\Config\DkimConfig;
 use JDZ\Mailer\Config\MailchimpConfig;
 use JDZ\Mailer\Message\EmailBuilder;
 use JDZ\Mailer\Transport\DsnBuilder;
-use JDZ\Mailer\Address;
-use JDZ\Mailer\Attachment;
 use JDZ\Mailer\AltBody\BasicAltBody;
 use JDZ\Mailer\Exception\Exception;
 use JDZ\Mailer\Exception\ConfigException;
@@ -46,8 +47,6 @@ class Mailer
     public string $domain = '';
     /** The Date header, any date DateTimeImmutable reads; generated when empty. */
     public string $timestamp = '';
-    /** @deprecated since 2.1.0, removed in 3.0.0: not used */
-    public string $language = 'fr';
     /** The charset of the bodies. */
     public string $charset = 'utf-8';
 
@@ -58,7 +57,7 @@ class Mailer
     /** Highest priority (X-Priority: 1, X-MC-Important on Mailchimp). */
     public bool $important = false;
 
-    public SMTPConfig $smtp;
+    public SmtpConfig $smtp;
     public DkimConfig $dkim;
     public MailchimpConfig $mailchimp;
     public ContentConfig $content;
@@ -86,7 +85,7 @@ class Mailer
     /** Empty configs and the BasicAltBody formatter. */
     public function __construct()
     {
-        $this->smtp = new SMTPConfig();
+        $this->smtp = new SmtpConfig();
         $this->dkim = new DkimConfig();
         $this->mailchimp = new MailchimpConfig();
         $this->content = new ContentConfig();
@@ -98,14 +97,13 @@ class Mailer
      * set() each key.
      *
      * @param array<string, mixed>  $properties
-     * @return $this
-     *
      * @throws ConfigException  An unknown key or a value of the wrong shape.
      */
-    public function setProperties(array $properties = [])
+    public function setProperties(array $properties = []): static
     {
         foreach ($properties as $key => $value) {
-            $this->set($key, $value);
+            // a list has no key names: set() says so
+            $this->set((string) $key, $value);
         }
         return $this;
     }
@@ -117,12 +115,11 @@ class Mailer
      *
      * An empty value (null, false, '' or []) of a config, address or list key sets nothing.
      *
-     * @return $this
+     * A property takes the text of its type too, as an .env holds it: "1", "true" or "off" for a switch.
      *
-     * @throws ConfigException  An unknown key or a value of the wrong shape (it was a TypeError
-     *                          or a warning before 2.1.0).
+     * @throws ConfigException  An unknown key or a value of the wrong shape.
      */
-    public function set(string $key, mixed $value)
+    public function set(string $key, mixed $value): static
     {
         switch ($key) {
             case 'content':
@@ -181,7 +178,7 @@ class Mailer
                 }
 
                 try {
-                    $this->{$key} = $value;
+                    $this->{$key} = Cast::like($this->{$key}, $value);
                 } catch (\TypeError $e) {
                     throw new ConfigException('Invalid value for "' . $key . '": ' . get_debug_type($value) . ' given', 0, $e);
                 }
@@ -194,10 +191,9 @@ class Mailer
     /**
      * Switch to SMTP and set its config keys (host, port, secure, auth, user, pass).
      *
-     * @param array<string, mixed>  $data
-     * @return $this
+     * @param array<mixed>  $data
      */
-    public function setSMTP(array $data)
+    public function setSMTP(array $data): static
     {
         $this->type = 'smtp';
         $this->smtp->setProperties($data);
@@ -207,10 +203,9 @@ class Mailer
     /**
      * Set the DKIM keys (domain, selector, private, passphrase) and switch to SMTP.
      *
-     * @param array<string, mixed>  $data
-     * @return $this
+     * @param array<mixed>  $data
      */
-    public function setDKIM(array $data)
+    public function setDKIM(array $data): static
     {
         $this->type = 'smtp';
         $this->dkim->setProperties($data);
@@ -222,10 +217,9 @@ class Mailer
      * It switches even without an apiKey: check() then refuses the mail unless
      * useFallback is on. Call it only when there is a key.
      *
-     * @param array<string, mixed>  $data
-     * @return $this
+     * @param array<mixed>  $data
      */
-    public function setMailchimp(array $data)
+    public function setMailchimp(array $data): static
     {
         $this->type = 'mailchimp';
         $this->mailchimp->setProperties($data);
@@ -235,10 +229,9 @@ class Mailer
     /**
      * Set the content keys (isHtml, content, template, replacements, altBodyFormatter...).
      *
-     * @param array<string, mixed>  $data
-     * @return $this
+     * @param array<mixed>  $data
      */
-    public function setContent(array $data)
+    public function setContent(array $data): static
     {
         $this->content->setProperties($data);
         return $this;
@@ -246,10 +239,8 @@ class Mailer
 
     /**
      * The sender; an empty email (after cleaning) sets nothing.
-     *
-     * @return $this
      */
-    public function setFrom(string $email, string $name = '')
+    public function setFrom(string $email, string $name = ''): static
     {
         if ($address = $this->checkAddress($email, $name)) {
             $this->from = $address;
@@ -259,11 +250,9 @@ class Mailer
 
     /**
      * @param array<mixed>  $people  Each ['email' => string, 'name' => string], or empty.
-     * @return $this
-     *
      * @throws ConfigException  An entry that is not an array with an "email" string.
      */
-    public function addRecipients(array $people)
+    public function addRecipients(array $people): static
     {
         foreach ($people as $person) {
             if (null !== ($person = $this->person('recipients', $person))) {
@@ -275,10 +264,8 @@ class Mailer
 
     /**
      * Add a To address; an empty email (after cleaning) adds nothing.
-     *
-     * @return $this
      */
-    public function addRecipient(string $email, string $name = '')
+    public function addRecipient(string $email, string $name = ''): static
     {
         if ($address = $this->checkAddress($email, $name)) {
             $this->recipients[] = $address;
@@ -288,10 +275,8 @@ class Mailer
 
     /**
      * Replace the reply-to addresses with this one and refuse any later addReplyTo().
-     *
-     * @return $this
      */
-    public function setNoReply(string $email, string $name = 'No Reply')
+    public function setNoReply(string $email, string $name = 'No Reply'): static
     {
         $this->noReply = true;
 
@@ -304,11 +289,9 @@ class Mailer
 
     /**
      * @param array<mixed>  $people  Each ['email' => string, 'name' => string], or empty.
-     * @return $this
-     *
      * @throws ConfigException  An entry that is not an array with an "email" string, or a noReply is set.
      */
-    public function addReplyTos(array $people)
+    public function addReplyTos(array $people): static
     {
         foreach ($people as $person) {
             if (null !== ($person = $this->person('replyTos', $person))) {
@@ -322,11 +305,9 @@ class Mailer
      * Add a Reply-To address; an empty email (after cleaning) adds nothing.
      * Without one, check() uses the sender.
      *
-     * @return $this
-     *
      * @throws ConfigException  When setNoReply() was called.
      */
-    public function addReplyTo(string $email, string $name = '')
+    public function addReplyTo(string $email, string $name = ''): static
     {
         if (true === $this->noReply) {
             throw new ConfigException('Trying to set a reply to address after setting a noReply one');
@@ -340,11 +321,9 @@ class Mailer
 
     /**
      * @param array<mixed>  $people  Each ['email' => string, 'name' => string], or empty.
-     * @return $this
-     *
      * @throws ConfigException  An entry that is not an array with an "email" string.
      */
-    public function addCcs(array $people)
+    public function addCcs(array $people): static
     {
         foreach ($people as $person) {
             if (null !== ($person = $this->person('ccs', $person))) {
@@ -356,10 +335,8 @@ class Mailer
 
     /**
      * Add a Cc address; an empty email (after cleaning) adds nothing.
-     *
-     * @return $this
      */
-    public function addCc(string $email, string $name = '')
+    public function addCc(string $email, string $name = ''): static
     {
         if ($address = $this->checkAddress($email, $name)) {
             $this->ccs[] = $address;
@@ -369,11 +346,9 @@ class Mailer
 
     /**
      * @param array<mixed>  $people  Each ['email' => string, 'name' => string], or empty.
-     * @return $this
-     *
      * @throws ConfigException  An entry that is not an array with an "email" string.
      */
-    public function addBccs(array $people)
+    public function addBccs(array $people): static
     {
         foreach ($people as $person) {
             if (null !== ($person = $this->person('bccs', $person))) {
@@ -385,10 +360,8 @@ class Mailer
 
     /**
      * Add a Bcc address; an empty email (after cleaning) adds nothing.
-     *
-     * @return $this
      */
-    public function addBcc(string $email, string $name = '')
+    public function addBcc(string $email, string $name = ''): static
     {
         if ($address = $this->checkAddress($email, $name)) {
             $this->bccs[] = $address;
@@ -398,22 +371,25 @@ class Mailer
 
     /**
      * @param array<mixed>  $attachments  Each an array: path, and the optional name, type, disposition (strings).
-     * @return $this
-     *
      * @throws ConfigException  An entry that is not an array of strings.
      */
-    public function addAttachments(array $attachments)
+    public function addAttachments(array $attachments): static
     {
         foreach ($attachments as $attachment) {
             if (!\is_array($attachment)) {
                 throw new ConfigException('"attachments" needs a list of arrays (path, name, type, disposition): ' . get_debug_type($attachment) . ' given');
             }
 
-            try {
-                $this->addAttachment($attachment['path'] ?? '', $attachment['name'] ?? '', $attachment['encoding'] ?? '', $attachment['type'] ?? '', $attachment['disposition'] ?? '');
-            } catch (\TypeError $e) {
-                throw new ConfigException('"attachments" needs string values (path, name, type, disposition)', 0, $e);
+            $values = [];
+            foreach (['path', 'name', 'type', 'disposition'] as $key) {
+                $value = Cast::like('', $attachment[$key] ?? '');
+                if (!is_string($value)) {
+                    throw new ConfigException('"attachments" needs string values (path, name, type, disposition)');
+                }
+                $values[] = $value;
             }
+
+            $this->addAttachment(...$values);
         }
         return $this;
     }
@@ -422,14 +398,14 @@ class Mailer
      * Attach a file from a server path; an empty path adds nothing. The file is read at send().
      *
      * @param string  $name         The file name shown; the file's own when empty.
-     * @param string  $encoding     Not used: symfony/mime picks it (removed in 3.0.0).
      * @param string  $type         The MIME type; application/octet-stream when empty.
      * @param string  $disposition  attachment (default) or inline (embedded).
-     * @return $this
+     *
+     * @throws ConfigException  Another disposition: a 2.x call that gives the encoding before the type.
      */
-    public function addAttachment(string $path, string $name = '', string $encoding = '', string $type = '', string $disposition = '')
+    public function addAttachment(string $path, string $name = '', string $type = '', string $disposition = ''): static
     {
-        if ($attachment = $this->checkAttachment($path, $name, $encoding, $type, $disposition)) {
+        if ($attachment = $this->checkAttachment($path, $name, $type, $disposition)) {
             $this->attachments[] = $attachment;
         }
         return $this;
@@ -437,11 +413,9 @@ class Mailer
 
     /**
      * @param array<mixed>  $tags  Strings.
-     * @return $this
-     *
      * @throws ConfigException  A tag that is not a string.
      */
-    public function addTags(array $tags)
+    public function addTags(array $tags): static
     {
         foreach ($tags as $tag) {
             if (!\is_string($tag)) {
@@ -455,10 +429,8 @@ class Mailer
 
     /**
      * Add a Mailchimp tag (X-MC-Tags); an empty tag adds nothing.
-     *
-     * @return $this
      */
-    public function addTag(string $tag)
+    public function addTag(string $tag): static
     {
         if ('' !== $tag) {
             $this->tags[] = $tag;
@@ -468,10 +440,8 @@ class Mailer
 
     /**
      * Send with the highest priority.
-     *
-     * @return $this
      */
-    public function setAsImportant()
+    public function setAsImportant(): static
     {
         $this->important = true;
         return $this;
@@ -487,7 +457,7 @@ class Mailer
     public function check(): void
     {
         if ('mailchimp' !== $this->type) {
-            if (empty($this->from)) {
+            if (null === $this->from) {
                 throw new ConfigException('Missing "from" Email email@domain.tld');
             }
 
@@ -503,11 +473,6 @@ class Mailer
                 $this->dkim->domain = $this->domain;
             }
 
-            // the signature's i= tag is an address, not a display name
-            if ('' === $this->dkim->identity) {
-                $this->dkim->identity = $this->from->email;
-            }
-
             if (empty($this->replyTos)) {
                 $this->addReplyTo($this->from->email, $this->from->name);
             }
@@ -517,8 +482,7 @@ class Mailer
             throw new ConfigException('No Subject for this email');
         }
 
-        // with a fallback, a config that fails its check rules its transport out (the
-        // error used to be swallowed, leaving the invalid transport in use); without
+        // with a fallback, a config that fails its check rules its transport out; without
         // one, it stops the mail
         foreach ([$this->smtp, $this->dkim, $this->mailchimp] as $config) {
             try {
@@ -577,11 +541,9 @@ class Mailer
      * @throws MailchimpException  a Mandrill failure (a rejected recipient is one)
      * @throws Exception           anything else (an unreadable attachment...)
      *
-     * ConfigException extends \LogicException, not Exception: catch both.
-     *
-     * @return void
+     * All of them are an ExceptionInterface; ConfigException is not an Exception of this package.
      */
-    public function send()
+    public function send(): void
     {
         $this->check();
         $this->content->check();
@@ -615,7 +577,7 @@ class Mailer
                 $this->DebugInfos[] = '';
             }
 
-            $this->DebugInfos = array_merge($this->DebugInfos, preg_split('/\r?\n/', $debug));
+            $this->DebugInfos = array_merge($this->DebugInfos, explode("\n", str_replace("\r\n", "\n", $debug)));
         }
     }
 
@@ -646,10 +608,8 @@ class Mailer
         }
     }
 
-    /**
-     * @return bool
-     */
-    protected function isMailerAvailable()
+    /** Whether one of the transports can be used. */
+    protected function isMailerAvailable(): bool
     {
         return true === $this->canUseSmtp() || true === $this->canUseNativeMailer() || true === $this->canUseMailchimp();
     }
@@ -670,10 +630,16 @@ class Mailer
 
     /**
      * The attachment, or null when its path is empty.
+     *
+     * @throws ConfigException  An unknown disposition.
      */
-    protected function checkAttachment(string $path, string $name = '', string $encoding = '', string $type = '', string $disposition = ''): ?Attachment
+    protected function checkAttachment(string $path, string $name = '', string $type = '', string $disposition = ''): ?Attachment
     {
-        $attachment = new Attachment($path, $name, $encoding, $type, $disposition);
+        if (!in_array($disposition, ['', 'attachment', 'inline'], true)) {
+            throw new ConfigException('The disposition of an attachment is "attachment" or "inline": "' . $disposition . '" given');
+        }
+
+        $attachment = new Attachment($path, $name, $type, $disposition);
 
         if ('' === $attachment->path) {
             $attachment = null;

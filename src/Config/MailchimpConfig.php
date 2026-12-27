@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -7,7 +9,6 @@
 
 namespace JDZ\Mailer\Config;
 
-use JDZ\Mailer\Config\Config;
 use JDZ\Mailer\Exception\ConfigException;
 
 /**
@@ -26,16 +27,8 @@ class MailchimpConfig extends Config
     public bool $auto_text = true;
     public bool $auto_html = false;
     public bool $preserve_recipients = true;
-    /**
-     * @var string[]
-     * @deprecated since 2.1.0, removed in 3.0.0: not sent, use Mailer::addTag()
-     */
-    public array $tags = [];
 
-    /**
-     * @return $this
-     */
-    public function set(string $key, mixed $value)
+    public function set(string $key, mixed $value): static
     {
         if ('apiKey' === $key && $value && is_string($value)) {
             $this->use = true;
@@ -43,18 +36,6 @@ class MailchimpConfig extends Config
         }
 
         return parent::set($key, $value);
-    }
-
-    /**
-     * @param string[]  $tags
-     * @return $this
-     *
-     * @deprecated since 2.1.0, removed in 3.0.0: not sent, use Mailer::addTags()
-     */
-    public function setTags(array $tags)
-    {
-        $this->tags = $tags;
-        return $this;
     }
 
     /** @inheritDoc */

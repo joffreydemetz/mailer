@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Mailer\Tests\Config;
 
 use PHPUnit\Framework\TestCase;

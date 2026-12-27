@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * @author    Joffrey Demetz <joffrey.demetz@gmail.com>
  * @license   MIT License; <https://opensource.org/licenses/MIT>
@@ -7,7 +9,6 @@
 
 namespace JDZ\Mailer\Config;
 
-use JDZ\Mailer\Config\Config;
 use JDZ\Mailer\Exception\ConfigException;
 
 /**
@@ -20,21 +21,12 @@ class DkimConfig extends Config
 
     /** The signing domain; the mailer's domain when empty. */
     public string $domain = '';
-    /**
-     * Required by check(), filled with the sender's address by Mailer::check().
-     *
-     * @deprecated since 2.1.0, removed in 3.0.0: not used, symfony/mime signs as the domain (i=@domain)
-     */
-    public string $identity = '';
     /** The private key: PEM contents or a file:// path. */
     public string $private = '';
     public string $selector = '';
     public string $passphrase = '';
 
-    /**
-     * @return $this
-     */
-    public function set(string $key, mixed $value)
+    public function set(string $key, mixed $value): static
     {
         $this->use = true;
         return parent::set($key, $value);
@@ -49,10 +41,6 @@ class DkimConfig extends Config
 
         if ('' === $this->domain) {
             throw new ConfigException('Missing DKIM "domain"');
-        }
-
-        if ('' === $this->identity) {
-            throw new ConfigException('Missing DKIM "identity"');
         }
 
         if ('' === $this->private) {
